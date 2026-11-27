@@ -15,13 +15,13 @@
 </xml>
 <![endif]-->
 <style>
-/* Ukuran kertas A4 portrait, margin dokumen */
 @page WordSection1 {
     size: 21.0cm 29.7cm;
     margin: 2.5cm 2.0cm 2.5cm 2.5cm;
     mso-page-orientation: portrait;
 }
 div.WordSection1 { page: WordSection1; }
+
 body {
     font-family: Arial, sans-serif;
     font-size: 11pt;
@@ -29,40 +29,60 @@ body {
     margin: 0;
     padding: 0;
 }
-h1 { font-size: 13pt; font-weight: bold; text-align: center; margin: 0 0 4px 0; text-transform: uppercase; }
-h2 { font-size: 11pt; font-weight: bold; text-align: center; margin: 0 0 4px 0; text-transform: uppercase; }
-p.sub { font-size: 9pt; text-align: center; margin: 1px 0 6px 0; }
-hr.divider { border: 0; border-top: 2px solid #000; margin: 4px 0 10px 0; }
-
-/* Tabel Ringkasan */
-table.summary { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-table.summary td { font-size: 10pt; padding: 5px 10px; border: 1px solid #000; text-align: center; }
-table.summary td.label { font-weight: bold; background-color: #d1d5db; mso-pattern: auto; }
-table.summary td.val { font-weight: bold; font-size: 13pt; }
-
-/* Tabel Data */
-table.data { width: 100%; border-collapse: collapse; }
+h1 {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin: 0 0 2px 0;
+}
+h2 {
+    font-size: 12pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+}
+p.sub {
+    font-size: 10pt;
+    text-align: center;
+    margin: 2px 0;
+}
+hr.divider {
+    border: 0;
+    border-top: 1.5px solid #374151;
+    margin: 10px 0 12px 0;
+}
+.summary {
+    margin: 0 0 14px 4px;
+    font-size: 11pt;
+    line-height: 2.2;
+}
+.summary p {
+    margin: 0;
+}
+table.data {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+}
 table.data th {
-    background-color: #c8c8c8;
-    border: 1px solid #000;
-    padding: 5px 7px;
+    background-color: #bdbdbd;
+    border: 1px solid #374151;
+    padding: 6px 8px;
     text-align: center;
     font-weight: bold;
-    font-size: 10pt;
+    text-transform: uppercase;
     mso-pattern: auto;
 }
 table.data td {
-    border: 1px solid #000;
-    padding: 4px 6px;
-    font-size: 10pt;
+    border: 1px solid #374151;
+    padding: 5px 8px;
     vertical-align: top;
 }
-table.data tr.even td { background-color: #f3f4f6; mso-pattern: auto; }
-.c { text-align: center; }
-.u { text-transform: uppercase; }
-.b { font-weight: bold; }
-.hadir { color: #064e3b; font-weight: bold; }
-.absen { color: #7f1d1d; font-weight: bold; }
+table.data td.c { text-align: center; }
+table.data td.u { text-transform: uppercase; }
+table.data td.b { font-weight: bold; }
 </style>
 </head>
 <body>
@@ -70,6 +90,7 @@ table.data tr.even td { background-color: #f3f4f6; mso-pattern: auto; }
 
 <h1>LAPORAN DAFTAR PRESENSI TAMU</h1>
 <h2>{{ $selectedEvent ? strtoupper($selectedEvent->title) : 'SELURUH KEGIATAN ACARA' }}</h2>
+
 @if($selectedEvent && ($selectedEvent->location || $selectedEvent->event_date))
 <p class="sub">
     @if($selectedEvent->location)Tempat: {{ $selectedEvent->location }}@endif
@@ -77,26 +98,21 @@ table.data tr.even td { background-color: #f3f4f6; mso-pattern: auto; }
     @if($selectedEvent->event_date)Tanggal: {{ $selectedEvent->event_date->isoFormat('D MMMM Y') }}@endif
 </p>
 @endif
+
 <p class="sub">
     Klasifikasi: <strong>{{ $selectedClassification ? $selectedClassification->name : 'Semua Klasifikasi' }}</strong>
     &bull; Filter Status: <strong>{{ $status ? strtoupper(str_replace('_', ' ', $status)) : 'Semua Status' }}</strong>
     &bull; Tanggal Cetak: {{ \Carbon\Carbon::now()->isoFormat('D MMMM Y, H:i') }} WIB
 </p>
+
 <hr class="divider">
 
-{{-- Ringkasan --}}
-<table class="summary">
-    <tr>
-        <td class="label">Total Tamu</td>
-        <td class="label">Hadir</td>
-        <td class="label">Tidak Hadir</td>
-    </tr>
-    <tr>
-        <td class="val" style="color:#000;">{{ $guests->count() }}</td>
-        <td class="val" style="color:#064e3b;">{{ $guests->where('attendance_status', 'hadir')->count() }}</td>
-        <td class="val" style="color:#7f1d1d;">{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</td>
-    </tr>
-</table>
+{{-- Ringkasan plain text seperti contoh --}}
+<div class="summary">
+    <p>Total Tamu : <strong>{{ $guests->count() }}</strong></p>
+    <p>Hadir : <strong>{{ $guests->where('attendance_status', 'hadir')->count() }}</strong></p>
+    <p>Tidak Hadir : <strong>{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</strong></p>
+</div>
 
 {{-- Tabel Data --}}
 <table class="data">
@@ -104,22 +120,20 @@ table.data tr.even td { background-color: #f3f4f6; mso-pattern: auto; }
         <tr>
             <th style="width:30px;">NO</th>
             <th style="width:22%;">NAMA</th>
-            <th style="width:22%;">JABATAN</th>
-            <th style="width:12%;">KLASIFIKASI</th>
-            <th style="width:14%;">STATUS KEHADIRAN</th>
+            <th style="width:20%;">JABATAN</th>
+            <th style="width:11%;">KLASIFIKASI</th>
+            <th style="width:13%;">STATUS<br>KEHADIRAN</th>
             <th>KETERANGAN</th>
         </tr>
     </thead>
     <tbody>
         @forelse($guests as $index => $g)
-        <tr class="{{ $loop->even ? 'even' : '' }}">
+        <tr>
             <td class="c">{{ $index + 1 }}</td>
             <td class="u b">{{ $g->name }}</td>
             <td class="u">{{ $g->institution ?? '-' }}</td>
             <td class="c u b">{{ $g->classification ? $g->classification->name : '-' }}</td>
-            <td class="c {{ $g->attendance_status === 'hadir' ? 'hadir' : 'absen' }}">
-                {{ $g->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
-            </td>
+            <td class="c b">{{ $g->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}</td>
             <td>{{ $g->notes ?: '-' }}</td>
         </tr>
         @empty

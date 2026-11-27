@@ -191,25 +191,50 @@ class GuestManagementTest extends TestCase
         $koordinator = User::where('role', 'koordinator')->first();
         $event = Event::first();
 
-        // 1. Download template
+        // 1. Download template format .xls
         $response = $this->actingAs($koordinator)->get('/guests/template-excel');
         $response->assertStatus(200);
-        $response->assertHeader('Content-Disposition', 'attachment; filename="Template_Import_Tamu.csv"');
+        $response->assertHeader('Content-Disposition', 'attachment; filename="Template_Import_Tamu.xls"');
+        $this->assertStringContainsString('NAMA', $response->getContent());
+        $this->assertStringContainsString('Dewan Pembina Yayasan', $response->getContent());
 
-        // 2. Import CSV data
-        $csvContent = "\xEF\xBB\xBFNAMA;JABATAN;KLASIFIKASI;STATUS_KEHADIRAN;KETERANGAN\n"
-            ."Tamu Import Testing 1;Kadis Perhubungan;VIP;hadir;Catatan Testing\n"
-            ."Tamu Import Testing 2;Pemkab;TK 1;tidak_hadir;Undangan VIP\n";
+        // 2. Import XLS (HTML table format)
+        $xlsContent = '<html><body><table>'
+            .'<tr><th>NAMA</th><th>JABATAN</th><th>KLASIFIKASI</th><th>STATUS_KEHADIRAN</th><th>KETERANGAN</th></tr>'
+            .'<tr><td>Tamu XLS Testing 1</td><td>Kadis Perhubungan</td><td>VIP</td><td>hadir</td><td>Catatan Testing XLS</td></tr>'
+            .'</table></body></html>';
 
-        $file = UploadedFile::fake()->createWithContent('guests.csv', $csvContent);
+        $fileXls = UploadedFile::fake()->createWithContent('Template_Import_Tamu.xls', $xlsContent);
 
         $importResponse = $this->actingAs($koordinator)->post('/guests/import-excel', [
             'event_id' => $event->id,
-            'file' => $file,
+            'file' => $fileXls,
         ]);
 
         $importResponse->assertRedirect('/guests?event_id='.$event->id);
         $importResponse->assertSessionHas('success');
+
+        $this->assertDatabaseHas('guests', [
+            'event_id' => $event->id,
+            'name' => 'Tamu XLS Testing 1',
+            'institution' => 'Kadis Perhubungan',
+            'attendance_status' => 'hadir',
+        ]);
+
+        // 3. Import CSV data fallback
+        $csvContent = "\xEF\xBB\xBFNAMA;JABATAN;KLASIFIKASI;STATUS_KEHADIRAN;KETERANGAN\n"
+            ."Tamu Import Testing 1;Kadis Perhubungan;VIP;hadir;Catatan Testing\n"
+            ."Tamu Import Testing 2;Pemkab;TK 1;tidak_hadir;Undangan VIP\n";
+
+        $fileCsv = UploadedFile::fake()->createWithContent('guests.csv', $csvContent);
+
+        $importResponse2 = $this->actingAs($koordinator)->post('/guests/import-excel', [
+            'event_id' => $event->id,
+            'file' => $fileCsv,
+        ]);
+
+        $importResponse2->assertRedirect('/guests?event_id='.$event->id);
+        $importResponse2->assertSessionHas('success');
 
         $this->assertDatabaseHas('guests', [
             'event_id' => $event->id,

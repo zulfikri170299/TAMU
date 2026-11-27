@@ -136,7 +136,7 @@
         <!-- LANGKAH 2: TAMPILKAN DATA TAMU UNTUK KEGIATAN TERPILIH -->
         <div x-data="{
                 showFilter: {{ request()->hasAny(['search', 'classification_id', 'status']) ? 'true' : 'false' }},
-                mobileView: 'cards',
+                mobileView: 'table',
                 detailModalOpen: false,
                 importModalOpen: false,
                 activeGuest: null,
@@ -288,17 +288,17 @@
                     <span>Tampilan:</span>
                 </span>
                 <div class="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs font-bold">
-                    <button type="button" @click="mobileView = 'cards'"
-                            :class="mobileView === 'cards' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
-                        <i class="bi bi-card-heading text-[11px]"></i>
-                        <span>Biasa</span>
-                    </button>
                     <button type="button" @click="mobileView = 'table'"
                             :class="mobileView === 'table' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
                             class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
                         <i class="bi bi-table text-[11px]"></i>
                         <span>Tabel</span>
+                    </button>
+                    <button type="button" @click="mobileView = 'cards'"
+                            :class="mobileView === 'cards' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
+                        <i class="bi bi-card-heading text-[11px]"></i>
+                        <span>Biasa</span>
                     </button>
                 </div>
             </div>
@@ -739,16 +739,16 @@
                             <div>
                                 <h5 class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
                                     <i class="bi bi-info-circle-fill text-emerald-600"></i>
-                                    <span>Langkah 1: Download Template Resmi</span>
+                                    <span>Langkah 1: Download Template Excel (.xls)</span>
                                 </h5>
                                 <p class="text-[11px] text-emerald-800/90 mt-0.5">
-                                    Unduh template yang sudah dilengkapi contoh pengisian berikut:
+                                    Unduh template Excel resmi yang sudah dilengkapi petunjuk dan contoh pengisian:
                                 </p>
                             </div>
                             <a href="{{ route('guests.template.excel') }}"
                                class="shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5">
-                                <i class="bi bi-download text-xs"></i>
-                                <span>Template</span>
+                                <i class="bi bi-file-earmark-excel-fill text-xs"></i>
+                                <span>Download .XLS</span>
                             </a>
                         </div>
 
@@ -802,7 +802,7 @@
                             </label>
                             <input type="file" name="file" required accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel"
                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 focus:outline-none transition">
-                            <p class="text-[10px] text-slate-400 mt-1">Format file: <strong>.csv</strong> atau <strong>.xls</strong> (Maksimal 5 MB)</p>
+                            <p class="text-[10px] text-slate-400 mt-1">Format file: <strong>.xls</strong> atau <strong>.csv</strong> (Maksimal 5 MB)</p>
                         </div>
 
                         <!-- Tombol Batal & Upload -->

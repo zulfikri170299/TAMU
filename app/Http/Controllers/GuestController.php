@@ -309,35 +309,14 @@ class GuestController extends Controller
 
     public function downloadTemplate(Request $request)
     {
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="Template_Import_Tamu.csv"',
-            'Pragma' => 'no-cache',
-            'Expires' => '0',
-        ];
+        $filename = 'Template_Import_Tamu.xls';
+        $html = view('guests.template_excel')->render();
 
-        $columns = ['NAMA', 'JABATAN', 'KLASIFIKASI', 'STATUS_KEHADIRAN', 'KETERANGAN'];
-
-        $examples = [
-            ['Brigjen Pol. (Purn) Hendra Wijaya', 'Dewan Pembina Yayasan', 'VIP', 'hadir', 'Konfirmasi hadir tepat waktu'],
-            ['Dra. Hj. Siti Nurjanah, M.Si.', 'Pemerintah Provinsi', 'VIP', 'tidak_hadir', 'Undangan Pejabat Pemprov'],
-            ['Prof. Dr. Ir. H. Bambang Sudaryo, M.Eng.', 'Kementerian Perencanaan & Pendidikan', 'VIP', 'hadir', 'Tamu VVIP didampingi 1 asisten'],
-            ['Ahmad Fauzi, S.T., M.Kom.', 'PT Teknologi Nusantara', 'TK 1', 'tidak_hadir', 'Delegasi Sponsor Gold'],
-            ['Rina Marlina, S.E.', 'Bank Mitra Sejahtera', 'TK 1', 'tidak_hadir', 'Sudah konfirmasi dalam perjalanan'],
-            ['Drs. Budi Santoso', 'SMA Kebangsaan', 'TK 2', 'hadir', 'Perwakilan Kepala Sekolah'],
-        ];
-
-        $callback = function () use ($columns, $examples) {
-            $file = fopen('php://output', 'w');
-            fwrite($file, "\xEF\xBB\xBF");
-            fputcsv($file, $columns, ';');
-            foreach ($examples as $row) {
-                fputcsv($file, $row, ';');
-            }
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return response($html)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"")
+            ->header('Cache-Control', 'max-age=0')
+            ->header('Pragma', 'public');
     }
 
     public function importExcel(Request $request)
@@ -347,106 +326,136 @@ class GuestController extends Controller
             'file' => 'required|file|max:5120',
         ], [
             'event_id.required' => 'Pilih kegiatan terlebih dahulu.',
-            'file.required' => 'File Excel/CSV wajib diunggah.',
+            'file.required' => 'File Excel (.xls / .csv) wajib diunggah.',
             'file.max' => 'Ukuran file maksimal 5 MB.',
         ]);
 
         $event = Event::findOrFail($request->input('event_id'));
         $uploadedFile = $request->file('file');
         $filePath = $uploadedFile->getRealPath();
-
-        $firstLine = '';
-        if ($handle = fopen($filePath, 'r')) {
-            $firstLine = fgets($handle);
-            fclose($handle);
-        }
-
-        $delimiter = ';';
-        if (substr_count($firstLine, ',') > substr_count($firstLine, ';')) {
-            $delimiter = ',';
-        }
+        $fileContent = file_get_contents($filePath);
 
         $classifications = SeatingClassification::where('event_id', $event->id)->get();
         if ($classifications->isEmpty()) {
             $classifications = SeatingClassification::all();
         }
 
+        $rows = [];
+
+        // Deteksi format HTML Table (.xls) atau CSV
+        if (str_contains($fileContent, '<table') || str_contains($fileContent, '<tr') || str_contains($fileContent, '<TR')) {
+            $dom = new \DOMDocument;
+            @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$fileContent);
+            $trList = $dom->getElementsByTagName('tr');
+
+            foreach ($trList as $tr) {
+                $row = [];
+                $cells = $tr->childNodes;
+                foreach ($cells as $cell) {
+                    if (in_array(strtolower($cell->nodeName), ['td', 'th'], true)) {
+                        $row[] = trim($cell->textContent);
+                    }
+                }
+                if (! empty(array_filter($row, fn ($v) => trim((string) $v) !== ''))) {
+                    $rows[] = $row;
+                }
+            }
+        } else {
+            // Format CSV / text biasa
+            $firstLine = '';
+            if ($handle = fopen($filePath, 'r')) {
+                $firstLine = fgets($handle);
+                fclose($handle);
+            }
+
+            $delimiter = ';';
+            if (substr_count($firstLine, ',') > substr_count($firstLine, ';')) {
+                $delimiter = ',';
+            }
+
+            if (($handle = fopen($filePath, 'r')) !== false) {
+                $bom = fread($handle, 3);
+                if ($bom !== "\xEF\xBB\xBF") {
+                    rewind($handle);
+                }
+
+                while (($data = fgetcsv($handle, 2000, $delimiter)) !== false) {
+                    if (! empty(array_filter($data, fn ($v) => trim((string) $v) !== ''))) {
+                        $rows[] = array_map(fn ($v) => trim((string) $v), $data);
+                    }
+                }
+                fclose($handle);
+            }
+        }
+
+        if (empty($rows)) {
+            return redirect()->route('guests.index', ['event_id' => $event->id])
+                ->with('error', 'File kosong atau format data tidak dapat dibaca.');
+        }
+
+        $header = null;
+        $nameIdx = 0;
+        $institutionIdx = 1;
+        $classIdx = 2;
+        $statusIdx = 3;
+        $notesIdx = 4;
         $importedCount = 0;
 
-        if (($handle = fopen($filePath, 'r')) !== false) {
-            $bom = fread($handle, 3);
-            if ($bom !== "\xEF\xBB\xBF") {
-                rewind($handle);
-            }
+        foreach ($rows as $rowIndex => $data) {
+            if ($header === null) {
+                $header = array_map(fn ($col) => strtoupper(trim((string) $col)), $data);
 
-            $header = null;
-            $nameIdx = 0;
-            $institutionIdx = 1;
-            $classIdx = 2;
-            $statusIdx = 3;
-            $notesIdx = 4;
-
-            while (($data = fgetcsv($handle, 2000, $delimiter)) !== false) {
-                if (empty(array_filter($data, fn ($v) => trim((string) $v) !== ''))) {
-                    continue;
-                }
-
-                if ($header === null) {
-                    $header = array_map(fn ($col) => strtoupper(trim((string) $col)), $data);
-
-                    foreach ($header as $idx => $colName) {
-                        if (str_contains($colName, 'NAMA')) {
-                            $nameIdx = $idx;
-                        } elseif (str_contains($colName, 'JABATAN') || str_contains($colName, 'INSTANSI')) {
-                            $institutionIdx = $idx;
-                        } elseif (str_contains($colName, 'KLASIFIKASI')) {
-                            $classIdx = $idx;
-                        } elseif (str_contains($colName, 'STATUS') || str_contains($colName, 'KEHADIRAN')) {
-                            $statusIdx = $idx;
-                        } elseif (str_contains($colName, 'KETERANGAN') || str_contains($colName, 'CATATAN')) {
-                            $notesIdx = $idx;
-                        }
+                foreach ($header as $idx => $colName) {
+                    if (str_contains($colName, 'NAMA')) {
+                        $nameIdx = $idx;
+                    } elseif (str_contains($colName, 'JABATAN') || str_contains($colName, 'INSTANSI')) {
+                        $institutionIdx = $idx;
+                    } elseif (str_contains($colName, 'KLASIFIKASI')) {
+                        $classIdx = $idx;
+                    } elseif (str_contains($colName, 'STATUS') || str_contains($colName, 'KEHADIRAN')) {
+                        $statusIdx = $idx;
+                    } elseif (str_contains($colName, 'KETERANGAN') || str_contains($colName, 'CATATAN')) {
+                        $notesIdx = $idx;
                     }
-
-                    continue;
                 }
 
-                $name = trim((string) ($data[$nameIdx] ?? ''));
-                if ($name === '') {
-                    continue;
-                }
-
-                $institution = isset($data[$institutionIdx]) ? trim((string) $data[$institutionIdx]) : null;
-                $className = isset($data[$classIdx]) ? trim((string) $data[$classIdx]) : '';
-                $rawStatus = isset($data[$statusIdx]) ? strtolower(trim((string) $data[$statusIdx])) : 'tidak_hadir';
-                $notes = isset($data[$notesIdx]) ? trim((string) $data[$notesIdx]) : null;
-
-                $attendanceStatus = in_array($rawStatus, ['hadir', '1', 'yes', 'y', 'h', 'true'], true) ? 'hadir' : 'tidak_hadir';
-
-                $matchedClass = null;
-                if ($className !== '') {
-                    $matchedClass = $classifications->first(function ($c) use ($className) {
-                        return strcasecmp($c->name, $className) === 0;
-                    });
-                }
-
-                $lastGuest = Guest::latest('id')->first();
-                $nextNumber = $lastGuest ? ($lastGuest->id + 1) : ($importedCount + 1);
-                $guestCode = 'TMU-'.str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
-
-                Guest::create([
-                    'event_id' => $event->id,
-                    'guest_code' => $guestCode,
-                    'name' => $name,
-                    'institution' => $institution ?: null,
-                    'seating_classification_id' => $matchedClass?->id,
-                    'attendance_status' => $attendanceStatus,
-                    'notes' => $notes ?: null,
-                ]);
-
-                $importedCount++;
+                continue;
             }
-            fclose($handle);
+
+            $name = trim((string) ($data[$nameIdx] ?? ''));
+            if ($name === '' || strcasecmp($name, 'NAMA') === 0) {
+                continue;
+            }
+
+            $institution = isset($data[$institutionIdx]) ? trim((string) $data[$institutionIdx]) : null;
+            $className = isset($data[$classIdx]) ? trim((string) $data[$classIdx]) : '';
+            $rawStatus = isset($data[$statusIdx]) ? strtolower(trim((string) $data[$statusIdx])) : 'tidak_hadir';
+            $notes = isset($data[$notesIdx]) ? trim((string) $data[$notesIdx]) : null;
+
+            $attendanceStatus = in_array($rawStatus, ['hadir', '1', 'yes', 'y', 'h', 'true'], true) ? 'hadir' : 'tidak_hadir';
+
+            $matchedClass = null;
+            if ($className !== '') {
+                $matchedClass = $classifications->first(function ($c) use ($className) {
+                    return strcasecmp($c->name, $className) === 0;
+                });
+            }
+
+            $lastGuest = Guest::latest('id')->first();
+            $nextNumber = $lastGuest ? ($lastGuest->id + 1) : ($importedCount + 1);
+            $guestCode = 'TMU-'.str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+
+            Guest::create([
+                'event_id' => $event->id,
+                'guest_code' => $guestCode,
+                'name' => $name,
+                'institution' => $institution ?: null,
+                'seating_classification_id' => $matchedClass?->id,
+                'attendance_status' => $attendanceStatus,
+                'notes' => $notes ?: null,
+            ]);
+
+            $importedCount++;
         }
 
         if ($importedCount === 0) {

@@ -11,8 +11,8 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        // Anggota langsung diarahkan ke pilihan kegiatan di Data Tamu
-        if (auth()->user()->hasRole('anggota') && ! $request->has('event_id')) {
+        // Anggota dan Koordinator langsung diarahkan ke pilihan kegiatan di Data Tamu
+        if (auth()->user()->hasRole(['anggota', 'koordinator'])) {
             return redirect()->route('guests.index');
         }
 

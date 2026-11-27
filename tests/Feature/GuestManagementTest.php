@@ -7,6 +7,7 @@ use App\Models\Guest;
 use App\Models\SeatingClassification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class GuestManagementTest extends TestCase
@@ -183,5 +184,44 @@ class GuestManagementTest extends TestCase
         $guests = $response->viewData('guests');
         $this->assertTrue($guests->contains('id', $g1->id));
         $this->assertTrue($guests->contains('id', $g2->id));
+    }
+
+    public function test_superadmin_and_koordinator_can_download_template_and_import_excel()
+    {
+        $koordinator = User::where('role', 'koordinator')->first();
+        $event = Event::first();
+
+        // 1. Download template
+        $response = $this->actingAs($koordinator)->get('/guests/template-excel');
+        $response->assertStatus(200);
+        $response->assertHeader('Content-Disposition', 'attachment; filename="Template_Import_Tamu.csv"');
+
+        // 2. Import CSV data
+        $csvContent = "\xEF\xBB\xBFNAMA;JABATAN;KLASIFIKASI;STATUS_KEHADIRAN;KETERANGAN\n"
+            ."Tamu Import Testing 1;Kadis Perhubungan;VIP;hadir;Catatan Testing\n"
+            ."Tamu Import Testing 2;Pemkab;TK 1;tidak_hadir;Undangan VIP\n";
+
+        $file = UploadedFile::fake()->createWithContent('guests.csv', $csvContent);
+
+        $importResponse = $this->actingAs($koordinator)->post('/guests/import-excel', [
+            'event_id' => $event->id,
+            'file' => $file,
+        ]);
+
+        $importResponse->assertRedirect('/guests?event_id='.$event->id);
+        $importResponse->assertSessionHas('success');
+
+        $this->assertDatabaseHas('guests', [
+            'event_id' => $event->id,
+            'name' => 'Tamu Import Testing 1',
+            'institution' => 'Kadis Perhubungan',
+            'attendance_status' => 'hadir',
+        ]);
+
+        $this->assertDatabaseHas('guests', [
+            'event_id' => $event->id,
+            'name' => 'Tamu Import Testing 2',
+            'attendance_status' => 'tidak_hadir',
+        ]);
     }
 }

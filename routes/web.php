@@ -35,6 +35,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('events', EventController::class);
         Route::post('/events/{event}/activate', [EventController::class, 'setActive'])->name('events.activate');
 
+        // Import Excel & Template Excel (HARUS sebelum guests/{guest})
+        Route::get('/guests/template-excel', [GuestController::class, 'downloadTemplate'])->name('guests.template.excel');
+        Route::post('/guests/import-excel', [GuestController::class, 'importExcel'])->name('guests.import.excel');
+
         // guests.create HARUS sebelum guests.show agar tidak tertangkap wildcard {guest}
         Route::get('/guests/create', [GuestController::class, 'create'])->name('guests.create');
         Route::post('/guests', [GuestController::class, 'store'])->name('guests.store');

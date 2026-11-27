@@ -138,6 +138,7 @@
                 showFilter: {{ request()->hasAny(['search', 'classification_id', 'status']) ? 'true' : 'false' }},
                 mobileView: 'cards',
                 detailModalOpen: false,
+                importModalOpen: false,
                 activeGuest: null,
                 openDetail(guest) {
                     this.activeGuest = guest;
@@ -171,8 +172,15 @@
                         <span>Ganti</span>
                     </a>
 
-                    <!-- Menu + Tamu -->
+                    <!-- Menu Import & + Tamu (Superadmin / Koordinator) -->
                     @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                        <button type="button" @click="importModalOpen = true"
+                                class="px-2 py-1 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg flex items-center gap-1 shadow-2xs"
+                                title="Import Tamu dari Excel/CSV">
+                            <i class="bi bi-file-earmark-arrow-up-fill text-[10px]"></i>
+                            <span>Import</span>
+                        </button>
+
                         <a href="{{ route('guests.create', ['event_id' => $currentEvent->id]) }}" class="px-2.5 py-1 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-1 shadow-2xs">
                             <i class="bi bi-plus-lg text-[10px]"></i>
                             <span>Tamu</span>
@@ -201,6 +209,12 @@
                 </a>
 
                 @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                    <button type="button" @click="importModalOpen = true"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                        <i class="bi bi-file-earmark-excel-fill text-sm"></i>
+                        <span>Import Excel</span>
+                    </button>
+
                     <a href="{{ route('guests.create', ['event_id' => $currentEvent->id]) }}"
                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-sm transition">
                         <i class="bi bi-person-plus-fill"></i>
@@ -418,55 +432,54 @@
             <!-- B. TAMPILAN TABEL MOBILE (KOLOM: No, Jabatan, Kehadiran, Klasifikasi, Detail) -->
             <div x-show="mobileView === 'table'" x-cloak class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse border border-slate-200">
-                        <thead class="bg-slate-100 text-slate-800 uppercase font-black text-[10px] tracking-wider">
+                    <table class="w-full text-left border-collapse border border-slate-200">
+                        <thead class="bg-slate-100 text-slate-800 uppercase font-black text-[9px] tracking-wider">
                             <tr>
-                                <th class="border border-slate-200 px-2 py-2 text-center w-8">No</th>
-                                <th class="border border-slate-200 px-2.5 py-2">Jabatan / Nama</th>
-                                <th class="border border-slate-200 px-2 py-2 text-center w-20">Kehadiran</th>
-                                <th class="border border-slate-200 px-2 py-2 text-center w-16">Klasifikasi</th>
-                                <th class="border border-slate-200 px-2 py-2 text-center w-12">Detail</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-7">No</th>
+                                <th class="border border-slate-200 px-2 py-1.5">Jabatan</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-16">Kehadiran</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-14">Klasifikasi</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-8">
+                                    <i class="bi bi-info-circle text-[10px]"></i>
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($guests as $guest)
                                 <tr class="hover:bg-slate-50 transition border-b border-slate-100">
                                     <!-- 1. No -->
-                                    <td class="border border-slate-200 px-2 py-2 text-center font-bold text-slate-700 text-[11px]">
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center font-bold text-slate-700 text-[10px]">
                                         {{ $guests->firstItem() + $loop->index }}
                                     </td>
 
-                                    <!-- 2. Jabatan / Nama -->
-                                    <td class="border border-slate-200 px-2.5 py-2">
-                                        <div class="font-bold text-slate-900 text-xs uppercase leading-tight line-clamp-1">
-                                            {{ $guest->name }}
-                                        </div>
-                                        <div class="text-[10px] text-slate-500 uppercase mt-0.5 line-clamp-1">
+                                    <!-- 2. Jabatan Saja (Nama tidak dimunculkan di kolom ini) -->
+                                    <td class="border border-slate-200 px-2 py-1.5">
+                                        <span class="font-bold text-slate-800 text-[10px] uppercase leading-snug block line-clamp-2" title="{{ $guest->name }}">
                                             {{ $guest->institution ?: '-' }}
-                                        </div>
+                                        </span>
                                     </td>
 
                                     <!-- 3. Kehadiran (Tulisan Biasa tanpa Blok) -->
-                                    <td class="border border-slate-200 px-2 py-2 text-center whitespace-nowrap">
-                                        <span class="text-[10px] font-black uppercase tracking-tight {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700' : 'text-rose-700' }}">
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
+                                        <span class="text-[9px] font-black uppercase tracking-tight {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700' : 'text-rose-700' }}">
                                             {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
                                         </span>
                                     </td>
 
                                     <!-- 4. Klasifikasi -->
-                                    <td class="border border-slate-200 px-2 py-2 text-center whitespace-nowrap">
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
                                         @if($guest->classification)
-                                            <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-black text-white shadow-2xs"
+                                            <span class="inline-block px-1 py-0.5 rounded text-[8px] font-black text-white shadow-2xs"
                                                   style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
                                                 {{ $guest->classification->name }}
                                             </span>
                                         @else
-                                            <span class="text-[10px] text-slate-400 font-semibold">-</span>
+                                            <span class="text-[9px] text-slate-400 font-semibold">-</span>
                                         @endif
                                     </td>
 
-                                    <!-- 5. Menu Detail -->
-                                    <td class="border border-slate-200 px-2 py-2 text-center whitespace-nowrap">
+                                    <!-- 5. Menu Detail (Hanya Ikon Mata Saja) -->
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
                                         <button type="button"
                                                 @click="openDetail({
                                                     no: '{{ $guests->firstItem() + $loop->index }}',
@@ -478,16 +491,15 @@
                                                     editUrl: '{{ route('guests.edit', $guest) }}',
                                                     deleteUrl: '{{ route('guests.destroy', $guest) }}'
                                                 })"
-                                                class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg text-[10px] inline-flex items-center gap-1 transition"
-                                                title="Lihat Detail Tamu">
-                                            <i class="bi bi-eye-fill text-[10px]"></i>
-                                            <span>Detail</span>
+                                                class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white inline-flex items-center justify-center transition shadow-2xs mx-auto"
+                                                title="Lihat Detail Tamu ({{ $guest->name }})">
+                                            <i class="bi bi-eye-fill text-[11px]"></i>
                                         </button>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="p-6 text-center text-slate-400">Belum ada data tamu.</td>
+                                    <td colspan="5" class="p-6 text-center text-slate-400 text-xs">Belum ada data tamu.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -687,6 +699,129 @@
 
             </div>
         </div>
+
+        <!-- ============================================== -->
+        <!-- 4. MODAL IMPORT DATA TAMU DARI EXCEL / CSV     -->
+        <!-- ============================================== -->
+        @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+            <div x-show="importModalOpen"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+                 x-cloak>
+
+                <div @click.away="importModalOpen = false"
+                     class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+
+                    <!-- Header Modal -->
+                    <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg border border-emerald-200 shrink-0">
+                                <i class="bi bi-file-earmark-excel-fill"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm sm:text-base">Import Data Tamu Excel</h4>
+                                <p class="text-[11px] text-slate-500">Kegiatan: <span class="font-bold text-slate-700">{{ $currentEvent->title }}</span></p>
+                            </div>
+                        </div>
+                        <button type="button" @click="importModalOpen = false" class="text-slate-400 hover:text-slate-600 p-1">
+                            <i class="bi bi-x-lg text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Bagian 1: Download Template Resmi -->
+                    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 p-3 sm:p-3.5 rounded-xl space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h5 class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                                    <i class="bi bi-info-circle-fill text-emerald-600"></i>
+                                    <span>Langkah 1: Download Template Resmi</span>
+                                </h5>
+                                <p class="text-[11px] text-emerald-800/90 mt-0.5">
+                                    Unduh template yang sudah dilengkapi contoh pengisian berikut:
+                                </p>
+                            </div>
+                            <a href="{{ route('guests.template.excel') }}"
+                               class="shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5">
+                                <i class="bi bi-download text-xs"></i>
+                                <span>Template</span>
+                            </a>
+                        </div>
+
+                        <!-- Contoh Format Isian -->
+                        <div class="bg-white/90 p-2 sm:p-2.5 rounded-lg border border-emerald-200 text-[10px]">
+                            <span class="font-black text-slate-700 uppercase tracking-wider block mb-1">Contoh Isian di Template:</span>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse border border-slate-200">
+                                    <thead class="bg-emerald-100/70 font-bold text-slate-800 text-[9px] uppercase">
+                                        <tr>
+                                            <th class="p-1 border border-slate-200">NAMA *</th>
+                                            <th class="p-1 border border-slate-200">JABATAN</th>
+                                            <th class="p-1 border border-slate-200">KLASIFIKASI</th>
+                                            <th class="p-1 border border-slate-200">STATUS_KEHADIRAN</th>
+                                            <th class="p-1 border border-slate-200">KETERANGAN</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="text-slate-600 text-[9px]">
+                                        <tr class="border-b border-slate-100">
+                                            <td class="p-1 border border-slate-200 font-semibold text-slate-800">Brigjen Pol. Hendra W.</td>
+                                            <td class="p-1 border border-slate-200">Dewan Pembina Yayasan</td>
+                                            <td class="p-1 border border-slate-200 font-bold">VIP</td>
+                                            <td class="p-1 border border-slate-200 font-bold text-emerald-700">hadir</td>
+                                            <td class="p-1 border border-slate-200">Tamu VVIP</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1 border border-slate-200 font-semibold text-slate-800">Dra. Hj. Siti Nurjanah</td>
+                                            <td class="p-1 border border-slate-200">Pemerintah Provinsi</td>
+                                            <td class="p-1 border border-slate-200 font-bold">TK 1</td>
+                                            <td class="p-1 border border-slate-200 font-bold text-rose-700">tidak_hadir</td>
+                                            <td class="p-1 border border-slate-200">Izin luar kota</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">
+                                <i class="bi bi-check-circle-fill text-emerald-600 mr-0.5"></i> Kolom <strong>NAMA</strong> wajib diisi. Kolom <strong>STATUS_KEHADIRAN</strong> diisi <code>hadir</code> atau <code>tidak_hadir</code>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Bagian 2: Upload File -->
+                    <form action="{{ route('guests.import.excel') }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
+                        @csrf
+                        <input type="hidden" name="event_id" value="{{ $currentEvent->id }}">
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 flex items-center gap-1.5">
+                                <i class="bi bi-upload text-blue-600"></i>
+                                <span>Langkah 2: Pilih File Template yang Sudah Diisi</span>
+                            </label>
+                            <input type="file" name="file" required accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel"
+                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 focus:outline-none transition">
+                            <p class="text-[10px] text-slate-400 mt-1">Format file: <strong>.csv</strong> atau <strong>.xls</strong> (Maksimal 5 MB)</p>
+                        </div>
+
+                        <!-- Tombol Batal & Upload -->
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                            <button type="button" @click="importModalOpen = false"
+                                    class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                                Batal
+                            </button>
+                            <button type="submit"
+                                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5">
+                                <i class="bi bi-cloud-arrow-up-fill text-xs"></i>
+                                <span>Upload & Import Data</span>
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        @endif
         </div>
     @endif
 

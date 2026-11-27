@@ -134,7 +134,16 @@
 
     @else
         <!-- LANGKAH 2: TAMPILKAN DATA TAMU UNTUK KEGIATAN TERPILIH -->
-        <div x-data="{ showFilter: {{ request()->hasAny(['search', 'classification_id', 'status']) ? 'true' : 'false' }} }" class="space-y-2.5 sm:space-y-6">
+        <div x-data="{
+                showFilter: {{ request()->hasAny(['search', 'classification_id', 'status']) ? 'true' : 'false' }},
+                mobileView: 'cards',
+                detailModalOpen: false,
+                activeGuest: null,
+                openDetail(guest) {
+                    this.activeGuest = guest;
+                    this.detailModalOpen = true;
+                }
+             }" class="space-y-2.5 sm:space-y-6">
 
         <!-- TAMPILAN MOBILE: NAMA KEGIATAN & MENU FILTER / GANTI / TAMBAH -->
         <div class="block sm:hidden bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
@@ -254,155 +263,239 @@
             </form>
         </div>
 
-        <!-- ========================================== -->
-        <!-- 1. TAMPILAN MOBILE: KARTU TAMU RESPONSIF   -->
-        <!-- ========================================== -->
+        <!-- ======================================================== -->
+        <!-- 1. TAMPILAN MOBILE: SWITCHER PILIHAN (BIASA / TABEL)       -->
+        <!-- ======================================================== -->
         <div class="block md:hidden space-y-2.5">
-            @forelse($guests as $guest)
-                <div x-data="{ openAction: false }" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition hover:shadow-sm">
+            <!-- Switcher Button (Biasa vs Tabel) -->
+            <div class="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="bi bi-ui-checks-grid text-blue-600"></i>
+                    <span>Tampilan:</span>
+                </span>
+                <div class="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs font-bold">
+                    <button type="button" @click="mobileView = 'cards'"
+                            :class="mobileView === 'cards' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
+                        <i class="bi bi-card-heading text-[11px]"></i>
+                        <span>Biasa</span>
+                    </button>
+                    <button type="button" @click="mobileView = 'table'"
+                            :class="mobileView === 'table' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
+                        <i class="bi bi-table text-[11px]"></i>
+                        <span>Tabel</span>
+                    </button>
+                </div>
+            </div>
 
-                    {{-- ── BAGIAN ATAS: Nomor + Nama + Klasifikasi & Status di Bawahnya ── --}}
-                    <div class="flex items-start gap-2.5 p-3 pb-2">
-                        {{-- Nomor Urut --}}
-                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm shrink-0 shadow-sm">
-                            {{ $guests->firstItem() + $loop->index }}
-                        </span>
+            <!-- A. TAMPILAN KARTU BIASA -->
+            <div x-show="mobileView === 'cards'" class="space-y-2.5">
+                @forelse($guests as $guest)
+                    <div x-data="{ openAction: false }" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition hover:shadow-sm">
 
-                        {{-- Nama & Jabatan --}}
-                        <div class="min-w-0 flex-1">
-                            <h4 class="font-black text-slate-900 text-sm leading-tight uppercase">{{ $guest->name }}</h4>
-                            @if($guest->institution)
-                                <p class="text-[11px] text-slate-500 font-medium uppercase mt-0.5 truncate">
-                                    <i class="bi bi-briefcase-fill text-slate-300 mr-1 text-[9px]"></i>{{ $guest->institution }}
-                                </p>
+                        {{-- ── BAGIAN ATAS: Nomor + Nama + Klasifikasi & Status di Bawahnya ── --}}
+                        <div class="flex items-start gap-2.5 p-3 pb-2">
+                            {{-- Nomor Urut --}}
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm shrink-0 shadow-sm">
+                                {{ $guests->firstItem() + $loop->index }}
+                            </span>
+
+                            {{-- Nama & Jabatan --}}
+                            <div class="min-w-0 flex-1">
+                                <h4 class="font-black text-slate-900 text-sm leading-tight uppercase">{{ $guest->name }}</h4>
+                                @if($guest->institution)
+                                    <p class="text-[11px] text-slate-500 font-medium uppercase mt-0.5 truncate">
+                                        <i class="bi bi-briefcase-fill text-slate-300 mr-1 text-[9px]"></i>{{ $guest->institution }}
+                                    </p>
+                                @endif
+                            </div>
+
+                            {{-- Sisi Kanan: Klasifikasi & Status Kehadiran (Tulisan Biasa tanpa Blok) --}}
+                            <div class="shrink-0 flex flex-col items-end gap-1 text-right">
+                                {{-- Badge Klasifikasi --}}
+                                @if($guest->classification)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black text-white shadow-xs whitespace-nowrap"
+                                          style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
+                                        {{ $guest->classification->name }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-400">
+                                        -
+                                    </span>
+                                @endif
+
+                                {{-- Status Kehadiran (Tulisan Biasa tanpa Blok) --}}
+                                @if($guest->attendance_status === 'hadir')
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-600 uppercase tracking-wide">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        <span>HADIR</span>
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-black text-rose-600 uppercase tracking-wide">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                        <span>TIDAK HADIR</span>
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- ── BAGIAN BAWAH: Keterangan + Icon Mata (Toggle Aksi Edit & Hapus) ── --}}
+                        <div class="border-t border-slate-100 bg-slate-50/70 px-3 py-2 flex items-center justify-between gap-2">
+                            {{-- Keterangan --}}
+                            <div class="min-w-0 flex-1">
+                                @if($guest->notes)
+                                    <p class="text-[11px] text-slate-600 truncate flex items-center gap-1.5">
+                                        <i class="bi bi-chat-left-text text-slate-400 shrink-0 text-[10px]"></i>
+                                        <span class="truncate">{{ $guest->notes }}</span>
+                                    </p>
+                                @else
+                                    <span class="text-[11px] text-slate-400 italic">Tidak ada keterangan</span>
+                                @endif
+                            </div>
+
+                            {{-- Icon Mata: Toggle Tampilkan Aksi Edit & Delete --}}
+                            @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                                <div class="shrink-0">
+                                    <button @click="openAction = !openAction" type="button"
+                                            :class="openAction ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-blue-50'"
+                                            class="w-7 h-7 rounded-lg flex items-center justify-center transition"
+                                            title="Tampilkan / Sembunyikan Aksi">
+                                        <i :class="openAction ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'" class="text-xs"></i>
+                                    </button>
+                                </div>
                             @endif
                         </div>
 
-                        {{-- Sisi Kanan: Klasifikasi & Status Kehadiran Tepat di Bawahnya --}}
-                        <div class="shrink-0 flex flex-col items-end gap-1 text-right">
-                            {{-- Badge Klasifikasi --}}
-                            @if($guest->classification)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black text-white shadow-xs whitespace-nowrap"
-                                      style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
-                                    {{ $guest->classification->name }}
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-400">
-                                    -
-                                </span>
-                            @endif
-
-                            {{-- Status Kehadiran (Hanya Tampil Salah Satu Saja) --}}
-                            @if($guest->attendance_status === 'hadir')
-                                <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-600 uppercase tracking-wide">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                    <span>HADIR</span>
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1 text-[11px] font-black text-rose-600 uppercase tracking-wide">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                    <span>TIDAK HADIR</span>
-                                </span>
-                            @endif
-                        </div>
-                    </div>
-
-                    {{-- ── BAGIAN BAWAH: Keterangan + Icon Mata (Toggle Aksi) ── --}}
-                    <div class="border-t border-slate-100 bg-slate-50/70 px-3 py-2 flex items-center justify-between gap-2">
-                        {{-- Keterangan --}}
-                        <div class="min-w-0 flex-1">
-                            @if($guest->notes)
-                                <p class="text-[11px] text-slate-600 truncate flex items-center gap-1.5">
-                                    <i class="bi bi-chat-left-text text-slate-400 shrink-0 text-[10px]"></i>
-                                    <span class="truncate">{{ $guest->notes }}</span>
-                                </p>
-                            @else
-                                <span class="text-[11px] text-slate-400 italic">Tidak ada keterangan</span>
-                            @endif
-                        </div>
-
-                        {{-- Icon Mata: Toggle Tampilkan Form Edit Status & Edit / Delete --}}
+                        {{-- ── PANEL AKSI TERSEMBUNYI (Edit & Hapus) ── --}}
                         @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                            <div class="shrink-0">
-                                <button @click="openAction = !openAction" type="button"
-                                        :class="openAction ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-blue-50'"
-                                        class="w-7 h-7 rounded-lg flex items-center justify-center transition"
-                                        title="Tampilkan / Sembunyikan Edit Status & Aksi">
-                                    <i :class="openAction ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'" class="text-xs"></i>
-                                </button>
+                            <div x-show="openAction"
+                                 x-transition:enter="transition ease-out duration-150"
+                                 x-transition:enter-start="opacity-0 -translate-y-1"
+                                 x-transition:enter-end="opacity-100 translate-y-0"
+                                 x-transition:leave="transition ease-in duration-100"
+                                 x-transition:leave-start="opacity-100 translate-y-0"
+                                 x-transition:leave-end="opacity-0 -translate-y-1"
+                                 x-cloak
+                                 class="border-t border-blue-100 bg-blue-50/60 p-2.5 flex items-center justify-between gap-2">
+                                <span class="text-[10px] text-slate-500 font-semibold italic">Edit status via menu Edit</span>
+
+                                <div class="flex items-center gap-1.5 ml-auto">
+                                    <a href="{{ route('guests.edit', $guest) }}"
+                                       class="px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
+                                       title="Edit Data Tamu & Status">
+                                        <i class="bi bi-pencil-fill text-[10px]"></i>
+                                        <span>Edit</span>
+                                    </a>
+
+                                    <form action="{{ route('guests.destroy', $guest) }}" method="POST"
+                                          onsubmit="return confirm('Hapus tamu {{ $guest->name }}?')" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
+                                                title="Hapus Tamu">
+                                            <i class="bi bi-trash3-fill text-[10px]"></i>
+                                            <span>Hapus</span>
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         @endif
+
                     </div>
+                @empty
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <i class="bi bi-people text-5xl mb-3 block text-slate-200"></i>
+                        <p class="text-sm font-semibold text-slate-600">Belum ada data tamu.</p>
+                        @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                            <p class="text-xs text-slate-400 mt-1">Klik tombol "+ Tamu" di atas untuk menambahkan.</p>
+                        @endif
+                    </div>
+                @endforelse
+            </div>
 
-                    {{-- ── PANEL AKSI TERSEMBUNYI (Muncul Saat Icon Mata Diklik) ── --}}
-                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                        <div x-show="openAction"
-                             x-transition:enter="transition ease-out duration-150"
-                             x-transition:enter-start="opacity-0 -translate-y-1"
-                             x-transition:enter-end="opacity-100 translate-y-0"
-                             x-transition:leave="transition ease-in duration-100"
-                             x-transition:leave-start="opacity-100 translate-y-0"
-                             x-transition:leave-end="opacity-0 -translate-y-1"
-                             x-cloak
-                             class="border-t border-blue-100 bg-blue-50/50 p-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- B. TAMPILAN TABEL MOBILE (KOLOM: No, Jabatan, Kehadiran, Klasifikasi, Detail) -->
+            <div x-show="mobileView === 'table'" x-cloak class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse border border-slate-200">
+                        <thead class="bg-slate-100 text-slate-800 uppercase font-black text-[10px] tracking-wider">
+                            <tr>
+                                <th class="border border-slate-200 px-2 py-2 text-center w-8">No</th>
+                                <th class="border border-slate-200 px-2.5 py-2">Jabatan / Nama</th>
+                                <th class="border border-slate-200 px-2 py-2 text-center w-20">Kehadiran</th>
+                                <th class="border border-slate-200 px-2 py-2 text-center w-16">Klasifikasi</th>
+                                <th class="border border-slate-200 px-2 py-2 text-center w-12">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($guests as $guest)
+                                <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                                    <!-- 1. No -->
+                                    <td class="border border-slate-200 px-2 py-2 text-center font-bold text-slate-700 text-[11px]">
+                                        {{ $guests->firstItem() + $loop->index }}
+                                    </td>
 
-                            {{-- Edit Status Kehadiran --}}
-                            <div class="flex items-center gap-1">
-                                <span class="text-[10px] font-bold uppercase text-slate-500 mr-0.5">Ubah:</span>
-                                <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
-                                    @csrf
-                                    <input type="hidden" name="status" value="hadir">
-                                    <button type="submit"
-                                            class="px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition {{ $guest->attendance_status === 'hadir' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 hover:text-emerald-700' }}">
-                                        <i class="bi bi-check-lg mr-0.5"></i> Hadir
-                                    </button>
-                                </form>
+                                    <!-- 2. Jabatan / Nama -->
+                                    <td class="border border-slate-200 px-2.5 py-2">
+                                        <div class="font-bold text-slate-900 text-xs uppercase leading-tight line-clamp-1">
+                                            {{ $guest->name }}
+                                        </div>
+                                        <div class="text-[10px] text-slate-500 uppercase mt-0.5 line-clamp-1">
+                                            {{ $guest->institution ?: '-' }}
+                                        </div>
+                                    </td>
 
-                                <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
-                                    @csrf
-                                    <input type="hidden" name="status" value="tidak_hadir">
-                                    <button type="submit"
-                                            class="px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition {{ $guest->attendance_status === 'tidak_hadir' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-rose-400 hover:text-rose-700' }}">
-                                        <i class="bi bi-x-lg mr-0.5"></i> Tidak Hadir
-                                    </button>
-                                </form>
-                            </div>
+                                    <!-- 3. Kehadiran (Tulisan Biasa tanpa Blok) -->
+                                    <td class="border border-slate-200 px-2 py-2 text-center whitespace-nowrap">
+                                        <span class="text-[10px] font-black uppercase tracking-tight {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700' : 'text-rose-700' }}">
+                                            {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
+                                        </span>
+                                    </td>
 
-                            {{-- Tombol Edit & Hapus --}}
-                            <div class="flex items-center gap-1 shrink-0 ml-auto">
-                                <a href="{{ route('guests.edit', $guest) }}"
-                                   class="px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
-                                   title="Edit Data Tamu">
-                                    <i class="bi bi-pencil-fill text-[10px]"></i>
-                                    <span>Edit</span>
-                                </a>
+                                    <!-- 4. Klasifikasi -->
+                                    <td class="border border-slate-200 px-2 py-2 text-center whitespace-nowrap">
+                                        @if($guest->classification)
+                                            <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-black text-white shadow-2xs"
+                                                  style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
+                                                {{ $guest->classification->name }}
+                                            </span>
+                                        @else
+                                            <span class="text-[10px] text-slate-400 font-semibold">-</span>
+                                        @endif
+                                    </td>
 
-                                <form action="{{ route('guests.destroy', $guest) }}" method="POST"
-                                      onsubmit="return confirm('Hapus tamu {{ $guest->name }}?')" class="inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                            class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
-                                            title="Hapus Tamu">
-                                        <i class="bi bi-trash3-fill text-[10px]"></i>
-                                        <span>Hapus</span>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    @endif
-
+                                    <!-- 5. Menu Detail -->
+                                    <td class="border border-slate-200 px-2 py-2 text-center whitespace-nowrap">
+                                        <button type="button"
+                                                @click="openDetail({
+                                                    no: '{{ $guests->firstItem() + $loop->index }}',
+                                                    name: '{{ addslashes($guest->name) }}',
+                                                    institution: '{{ addslashes($guest->institution ?? '-') }}',
+                                                    classification: '{{ addslashes($guest->classification?->name ?? '-') }}',
+                                                    status: '{{ $guest->attendance_status }}',
+                                                    notes: '{{ addslashes($guest->notes ?? '-') }}',
+                                                    editUrl: '{{ route('guests.edit', $guest) }}',
+                                                    deleteUrl: '{{ route('guests.destroy', $guest) }}'
+                                                })"
+                                                class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg text-[10px] inline-flex items-center gap-1 transition"
+                                                title="Lihat Detail Tamu">
+                                            <i class="bi bi-eye-fill text-[10px]"></i>
+                                            <span>Detail</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="p-6 text-center text-slate-400">Belum ada data tamu.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
-            @empty
-                <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-                    <i class="bi bi-people text-5xl mb-3 block text-slate-200"></i>
-                    <p class="text-sm font-semibold text-slate-600">Belum ada data tamu.</p>
-                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                        <p class="text-xs text-slate-400 mt-1">Klik tombol "+ Tamu" di atas untuk menambahkan.</p>
-                    @endif
-                </div>
-            @endforelse
+            </div>
 
+            <!-- Pagination Mobile -->
             @if($guests->hasPages())
                 <div class="pt-2">{{ $guests->links() }}</div>
             @endif
@@ -451,37 +544,11 @@
                                     {{ $guest->classification ? $guest->classification->name : '-' }}
                                 </td>
 
-                                <!-- 4. STATUS KEHADIRAN -->
-                                <td class="border border-slate-300 px-3 py-2 text-center whitespace-nowrap">
-                                    @if(auth()->user()->hasRole('anggota'))
-                                        {{-- Anggota hanya melihat tulisan biasa tanpa blok --}}
-                                        <span class="text-xs font-bold text-slate-800 uppercase">
-                                            {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
-                                        </span>
-                                    @else
-                                        {{-- Superadmin & Koordinator dapat merubah status --}}
-                                        <div class="inline-flex items-center rounded border border-slate-200 bg-slate-50 p-0.5 gap-1">
-                                            <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="status" value="hadir">
-                                                <button type="submit"
-                                                        class="px-2.5 py-1 rounded text-[11px] font-bold uppercase transition {{ $guest->attendance_status === 'hadir' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200' }}"
-                                                        title="Tandai Hadir">
-                                                    HADIR
-                                                </button>
-                                            </form>
-
-                                            <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="status" value="tidak_hadir">
-                                                <button type="submit"
-                                                        class="px-2.5 py-1 rounded text-[11px] font-bold uppercase transition {{ $guest->attendance_status === 'tidak_hadir' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-700 border border-slate-200' }}"
-                                                        title="Tandai Tidak Hadir">
-                                                    TIDAK HADIR
-                                                </button>
-                                            </form>
-                                        </div>
-                                    @endif
+                                <!-- 4. STATUS KEHADIRAN (Tulisan biasa tanpa blok) -->
+                                <td class="border border-slate-300 px-3 py-2.5 text-center whitespace-nowrap">
+                                    <span class="text-xs font-bold uppercase tracking-wider {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700' : 'text-rose-700' }}">
+                                        {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
+                                    </span>
                                 </td>
 
                                 <!-- 5. KETERANGAN -->
@@ -532,6 +599,93 @@
                     {{ $guests->links() }}
                 </div>
             @endif
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 3. MODAL DETAIL TAMU (UNTUK TAMPILAN TABEL HP) -->
+        <!-- ============================================== -->
+        <div x-show="detailModalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+             x-cloak>
+            
+            <div @click.away="detailModalOpen = false"
+                 class="bg-white rounded-2xl max-w-sm w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3.5">
+                
+                <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-blue-600 text-white font-black text-xs flex items-center justify-center"
+                              x-text="activeGuest ? activeGuest.no : ''"></span>
+                        <h4 class="font-bold text-slate-900 text-sm">Detail Informasi Tamu</h4>
+                    </div>
+                    <button type="button" @click="detailModalOpen = false" class="text-slate-400 hover:text-slate-600 p-1">
+                        <i class="bi bi-x-lg text-sm"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-2 text-xs">
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">Nama Tamu</span>
+                        <p class="font-black text-slate-900 text-sm uppercase" x-text="activeGuest ? activeGuest.name : ''"></p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Jabatan</span>
+                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.institution : ''"></p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Klasifikasi</span>
+                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.classification : ''"></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">Status Kehadiran</span>
+                        <p class="font-black uppercase"
+                           :class="activeGuest && activeGuest.status === 'hadir' ? 'text-emerald-700' : 'text-rose-700'"
+                           x-text="activeGuest && activeGuest.status === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></p>
+                    </div>
+
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">Keterangan</span>
+                        <p class="text-slate-700" x-text="activeGuest && activeGuest.notes ? activeGuest.notes : '-'"></p>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <button type="button" @click="detailModalOpen = false"
+                            class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                        Tutup
+                    </button>
+
+                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                        <div class="flex items-center gap-1.5">
+                            <a :href="activeGuest ? activeGuest.editUrl : '#'"
+                               class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1">
+                                <i class="bi bi-pencil-square text-xs"></i>
+                                <span>Edit</span>
+                            </a>
+
+                            <form :action="activeGuest ? activeGuest.deleteUrl : '#'" method="POST"
+                                  onsubmit="return confirm('Hapus tamu ini?')" class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs rounded-xl transition flex items-center gap-1">
+                                    <i class="bi bi-trash3 text-xs"></i>
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+                </div>
+
+            </div>
         </div>
         </div>
     @endif

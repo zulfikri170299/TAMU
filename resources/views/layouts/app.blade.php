@@ -162,14 +162,6 @@
                 </div>
 
                 <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
-                    <!-- Quick Data Tamu Button (Desktop) -->
-                    <a href="{{ route('guests.index') }}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                        <i class="bi bi-people-fill"></i>
-                        <span>Data Tamu</span>
-                    </a>
-
-                    <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
-
                     <!-- User status chip with Dropdown Menu -->
                     <div class="relative" x-data="{ userDropdown: false }">
                         <button @click="userDropdown = !userDropdown" type="button" class="flex items-center space-x-2 p-1 rounded-xl hover:bg-slate-100 transition focus:outline-none">

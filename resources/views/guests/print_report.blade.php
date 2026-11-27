@@ -7,19 +7,27 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        /* Standar Ukuran Kertas A4 */
+        /* Hapus header/footer bawaan browser (tanggal, judul, URL) saat cetak */
         @page {
             size: A4 portrait;
-            margin: 10mm 12mm;
+            /* margin: 0 menghilangkan area header & footer browser */
+            margin: 0;
         }
 
         @media print {
-            html, body {
+            html {
                 width: 210mm !important;
                 background: white !important;
-                padding: 0 !important;
+            }
+            body {
+                width: 210mm !important;
+                background: white !important;
+                /* Ganti margin @page dengan padding di body supaya konten tetap rapi */
+                padding: 10mm 12mm !important;
                 margin: 0 !important;
                 font-family: Arial, sans-serif !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
             .no-print {
                 display: none !important;

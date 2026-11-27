@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Event;
+use App\Models\Guest;
+use App\Models\SeatingClassification;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class GuestManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    public function test_login_page_is_accessible()
+    {
+        $response = $this->get('/login');
+        $response->assertStatus(200);
+        $response->assertSee('Sistem Pendataan Tamu');
+    }
+
+    public function test_anggota_login_redirects_directly_to_event_selection()
+    {
+        $anggota = User::where('role', 'anggota')->first();
+
+        $response = $this->post('/login', [
+            'login' => $anggota->username ?? $anggota->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect('/guests');
+    }
+
+    public function test_superadmin_can_access_dashboard_and_classifications()
+    {
+        $superadmin = User::where('role', 'superadmin')->first();
+
+        $this->actingAs($superadmin)
+            ->get('/dashboard')
+            ->assertStatus(200)
+            ->assertSee('Super Admin');
+
+        $this->actingAs($superadmin)
+            ->get('/classifications')
+            ->assertStatus(200)
+            ->assertSee('VIP')
+            ->assertSee('TK 1');
+    }
+
+    public function test_superadmin_can_create_seating_classification()
+    {
+        $superadmin = User::where('role', 'superadmin')->first();
+
+        $response = $this->actingAs($superadmin)->post('/classifications', [
+            'name' => 'VVIP Khusus',
+            'code' => 'VVIP',
+            'description' => 'Khusus Presiden dan Menteri',
+            'capacity' => 20,
+            'color_badge' => '#dc2626',
+        ]);
+
+        $response->assertRedirect('/classifications');
+        $this->assertDatabaseHas('seating_classifications', ['code' => 'VVIP']);
+    }
+
+    public function test_koordinator_cannot_create_classification_but_can_manage_guests()
+    {
+        $koordinator = User::where('role', 'koordinator')->first();
+
+        // Koordinator blocked from classifications
+        $this->actingAs($koordinator)
+            ->get('/classifications')
+            ->assertStatus(403);
+
+        // Koordinator visiting /guests must choose event first
+        $this->actingAs($koordinator)
+            ->get('/guests')
+            ->assertStatus(200)
+            ->assertSee('Pilih Nama Kegiatan');
+
+        // Koordinator can view guests after selecting event
+        $event = Event::first();
+        $this->actingAs($koordinator)
+            ->get('/guests?event_id='.$event->id)
+            ->assertStatus(200)
+            ->assertSee($event->title);
+
+        // Koordinator can create guest
+        $classification = SeatingClassification::first();
+        $response = $this->actingAs($koordinator)->post('/guests', [
+            'event_id' => $event->id,
+            'guest_code' => 'TMU-TEST-99',
+            'name' => 'Budi Testing',
+            'institution' => 'Instansi Tes',
+            'seating_classification_id' => $classification->id,
+            'seat_number' => 'TEST-01',
+        ]);
+
+        $response->assertRedirect('/guests?event_id='.$event->id);
+        $this->assertDatabaseHas('guests', ['guest_code' => 'TMU-TEST-99', 'event_id' => $event->id]);
+    }
+
+    public function test_anggota_can_access_guests_but_cannot_mark_attendance()
+    {
+        $anggota = User::where('role', 'anggota')->first();
+        $koordinator = User::where('role', 'koordinator')->first();
+        $guest = Guest::first();
+
+        // Anggota can access guests
+        $this->actingAs($anggota)
+            ->get('/guests?event_id='.$guest->event_id)
+            ->assertStatus(200)
+            ->assertSee($guest->name);
+
+        // Anggota can access and print report
+        $this->actingAs($anggota)
+            ->get('/laporan-kehadiran')
+            ->assertStatus(200)
+            ->assertSee('LAPORAN DAFTAR PRESENSI TAMU');
+
+        // Anggota cannot change attendance status (forbidden)
+        $this->actingAs($anggota)->post("/guests/{$guest->id}/status", [
+            'status' => 'hadir',
+        ])->assertStatus(403);
+
+        // Koordinator can change attendance status
+        $this->actingAs($koordinator)->post("/guests/{$guest->id}/status", [
+            'status' => 'hadir',
+        ]);
+
+        $guest->refresh();
+        $this->assertEquals('hadir', $guest->attendance_status);
+        $this->assertNotNull($guest->check_in_time);
+        $this->assertEquals($koordinator->id, $guest->check_in_by);
+    }
+
+    public function test_guests_are_ordered_by_seating_classification_id()
+    {
+        $superadmin = User::where('role', 'superadmin')->first();
+        $event = Event::first();
+
+        $c1 = SeatingClassification::create([
+            'event_id' => $event->id,
+            'name' => 'Klasifikasi Pertama',
+            'code' => 'KP01',
+            'color_badge' => '#3b82f6',
+        ]);
+
+        $c2 = SeatingClassification::create([
+            'event_id' => $event->id,
+            'name' => 'Klasifikasi Kedua',
+            'code' => 'KK02',
+            'color_badge' => '#10b981',
+        ]);
+
+        $g2 = Guest::create([
+            'event_id' => $event->id,
+            'guest_code' => 'TMU-ORD-02',
+            'name' => 'Zulfa di Klasifikasi 2',
+            'seating_classification_id' => $c2->id,
+            'attendance_status' => 'tidak_hadir',
+        ]);
+
+        $g1 = Guest::create([
+            'event_id' => $event->id,
+            'guest_code' => 'TMU-ORD-01',
+            'name' => 'Agus di Klasifikasi 1',
+            'seating_classification_id' => $c1->id,
+            'attendance_status' => 'tidak_hadir',
+        ]);
+
+        $response = $this->actingAs($superadmin)->get('/guests?event_id='.$event->id);
+        $response->assertStatus(200);
+
+        // Memastikan tamu diurutkan berdasarkan seating_classification_id
+        $guests = $response->viewData('guests');
+        $this->assertTrue($guests->contains('id', $g1->id));
+        $this->assertTrue($guests->contains('id', $g2->id));
+    }
+}

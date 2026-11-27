@@ -1,0 +1,111 @@
+@extends('layouts.app', ['headerTitle' => 'Edit Data Tamu'])
+
+@section('content')
+<div class="max-w-xl mx-auto space-y-3 sm:space-y-4">
+
+    <div class="flex items-center justify-between">
+        <a href="{{ route('guests.index', ['event_id' => $guest->event_id]) }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+            <i class="bi bi-arrow-left"></i>
+            <span>Kembali ke Data Tamu</span>
+        </a>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-6">
+        <div class="pb-3 border-b border-slate-100 mb-3.5">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">Edit Data Tamu: {{ $guest->name }}</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Perbarui nama, jabatan, klasifikasi, status, atau keterangan.</p>
+        </div>
+
+        <form action="{{ route('guests.update', $guest) }}" method="POST" class="space-y-3">
+            @csrf
+            @method('PUT')
+
+            <!-- Nama Kegiatan -->
+            <div class="p-2.5 sm:p-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
+                <label class="block text-[11px] font-black uppercase tracking-wider text-blue-900 mb-1 flex items-center gap-1">
+                    <i class="bi bi-calendar2-event-fill text-blue-600"></i>
+                    <span>Nama Kegiatan <span class="text-rose-500">*</span></span>
+                </label>
+                <select name="event_id" required
+                        class="w-full px-2.5 py-1.5 sm:py-2 bg-white border border-blue-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                    @foreach($events as $ev)
+                        <option value="{{ $ev->id }}" {{ old('event_id', $guest->event_id) == $ev->id ? 'selected' : '' }}>
+                            {{ $ev->title }} {{ $ev->is_active ? '★' : '' }} ({{ $ev->event_date ? $ev->event_date->format('d/m/Y') : '-' }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="space-y-2.5">
+                <!-- NAMA -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Nama Lengkap Tamu <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" name="name" value="{{ old('name', $guest->name) }}" required
+                           class="w-full px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition font-semibold">
+                </div>
+
+                <!-- JABATAN -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Jabatan
+                    </label>
+                    <input type="text" name="institution" value="{{ old('institution', $guest->institution) }}"
+                           class="w-full px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition"
+                           placeholder="Contoh: POLDA NTB / Direktur">
+                </div>
+
+                <!-- KLASIFIKASI -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Klasifikasi
+                    </label>
+                    <select name="seating_classification_id"
+                            class="w-full px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition">
+                        <option value="">-- Pilih Klasifikasi --</option>
+                        @foreach($classifications as $c)
+                            <option value="{{ $c->id }}" {{ old('seating_classification_id', $guest->seating_classification_id) == $c->id ? 'selected' : '' }}>
+                                {{ $c->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- STATUS KEHADIRAN -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Status Kehadiran
+                    </label>
+                    <select name="attendance_status"
+                            class="w-full px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-bold focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition">
+                        <option value="tidak_hadir" {{ old('attendance_status', $guest->attendance_status) == 'tidak_hadir' ? 'selected' : '' }}>❌ Tidak Hadir</option>
+                        <option value="hadir" {{ old('attendance_status', $guest->attendance_status) == 'hadir' ? 'selected' : '' }}>✅ Hadir</option>
+                    </select>
+                </div>
+
+                <!-- KETERANGAN -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Keterangan / Catatan Khusus
+                    </label>
+                    <input type="text" name="notes" value="{{ old('notes', $guest->notes) }}"
+                           class="w-full px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition"
+                           placeholder="Contoh: Hadir Sendiri, Didampingi ajudan">
+                </div>
+            </div>
+
+            <!-- BUTTONS -->
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-end gap-2">
+                <a href="{{ route('guests.index', ['event_id' => $guest->event_id]) }}" class="px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition">
+                    Batal
+                </a>
+                <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow-xs transition">
+                    Perbarui Data Tamu
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+@endsection

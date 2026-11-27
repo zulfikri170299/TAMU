@@ -1,0 +1,54 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\GuestController;
+use App\Http\Controllers\SeatingClassificationController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+// Guest Auth Routes
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+});
+
+// Authenticated Routes
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
+    Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
+
+    // 1. Data Tamu & Laporan (Semua Role: Superadmin, Koordinator, Anggota)
+    Route::middleware('role:superadmin,koordinator,anggota')->group(function () {
+        Route::get('/guests', [GuestController::class, 'index'])->name('guests.index');
+        Route::get('/laporan-kehadiran', [GuestController::class, 'printReport'])->name('guests.report');
+        Route::get('/laporan-kehadiran/export-excel', [GuestController::class, 'exportExcel'])->name('guests.export.excel');
+        Route::get('/laporan-kehadiran/export-word', [GuestController::class, 'exportWord'])->name('guests.export.word');
+    });
+
+    // 2. Nama Kegiatan, Kelola Data Tamu & Presensi Status (Superadmin & Koordinator Tamu)
+    Route::middleware('role:superadmin,koordinator')->group(function () {
+        Route::resource('events', EventController::class);
+        Route::post('/events/{event}/activate', [EventController::class, 'setActive'])->name('events.activate');
+
+        // guests.create HARUS sebelum guests.show agar tidak tertangkap wildcard {guest}
+        Route::get('/guests/create', [GuestController::class, 'create'])->name('guests.create');
+        Route::post('/guests', [GuestController::class, 'store'])->name('guests.store');
+        Route::post('/guests/{guest}/status', [GuestController::class, 'markStatus'])->name('guests.mark');
+        Route::get('/guests/{guest}', [GuestController::class, 'show'])->name('guests.show');
+        Route::get('/guests/{guest}/edit', [GuestController::class, 'edit'])->name('guests.edit');
+        Route::put('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
+        Route::delete('/guests/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
+        Route::get('/guests/{guest}/badge', [GuestController::class, 'printBadge'])->name('guests.badge');
+    });
+
+    // 3. Super Admin Khusus: Klasifikasi Tempat Duduk & Manajemen Pengguna
+    Route::middleware('role:superadmin')->group(function () {
+        Route::resource('classifications', SeatingClassificationController::class);
+        Route::resource('users', UserController::class);
+    });
+});

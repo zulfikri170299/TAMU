@@ -10,14 +10,14 @@
 </head>
 <body class="h-full flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-100">
 
-    <div class="w-full max-w-md" x-data="{ selectedRole: 'superadmin' }">
+    <div class="w-full max-w-md" x-data="{ selectedRole: 'superadmin', showPassword: false }">
         <!-- Logo & Header -->
         <div class="text-center mb-8">
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 shadow-xl shadow-blue-500/25 mb-4">
                 <i class="bi bi-person-badge-fill text-3xl text-white"></i>
             </div>
             <h1 class="text-2xl font-black tracking-tight text-white">Sistem Pendataan Tamu</h1>
-            <p class="text-sm text-slate-400 mt-1">Klasifikasi (VIP, TK 1, TK 2, TK 3, TK 4)</p>
+            <p class="text-sm text-slate-400 mt-1">Data Aman, Tepat dan Akurat</p>
         </div>
 
         <!-- Login Card -->
@@ -60,10 +60,16 @@
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                             <i class="bi bi-lock"></i>
                         </div>
-                        <input type="password" name="password" id="password" required
+                        <input :type="showPassword ? 'text' : 'password'" name="password" id="password" required
                                value="password"
-                               class="w-full pl-10 pr-4 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                               class="w-full pl-10 pr-11 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                                placeholder="••••••••">
+                        <button type="button"
+                                @click="showPassword = !showPassword"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-blue-400 transition"
+                                :title="showPassword ? 'Sembunyikan password' : 'Lihat password'">
+                            <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                        </button>
                     </div>
                 </div>
 

@@ -83,15 +83,19 @@
 
             <!-- Navigation Links -->
             <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+                @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
                 <div class="px-3 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Menu Utama</div>
+                @endif
 
-                <!-- Dashboard -->
+                <!-- Dashboard (hanya untuk Superadmin & Koordinator) -->
+                @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
                 <a href="{{ route('dashboard') }}" 
                    @click="sidebarOpen = false"
                    class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="bi bi-grid-1x2-fill mr-3 text-base {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-400' }}"></i>
                     <span>Dashboard</span>
                 </a>
+                @endif
 
                 <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Data & Tamu</div>
 

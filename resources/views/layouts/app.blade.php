@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
@@ -45,26 +45,39 @@
             overflow-x: hidden;
             width: 100%;
         }
+        /*
+         * Sembunyikan sidebar di mobile SEBELUM Alpine.js siap,
+         * sehingga tidak muncul kilatan (flash) saat berpindah halaman.
+         * Di desktop (>= 1024px) aturan ini tidak berlaku, sidebar tetap terlihat.
+         * Setelah Alpine.js inisialisasi, ia mengambil alih kontrol lewat :class.
+         */
+        @media (max-width: 1023px) {
+            #sidebar-nav {
+                transform: translateX(-100%);
+            }
+        }
     </style>
 </head>
 <body class="min-h-full bg-slate-50 text-slate-800 antialiased overflow-x-hidden" x-data="{ sidebarOpen: false }">
     <div class="min-h-screen flex flex-col lg:flex-row">
 
         <!-- Mobile Sidebar Backdrop -->
-        <div x-show="sidebarOpen" 
+        <div x-show="sidebarOpen"
              x-transition:enter="transition-opacity ease-linear duration-300"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
              x-transition:leave="transition-opacity ease-linear duration-300"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-40 lg:hidden" 
+             class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-40 lg:hidden"
              @click="sidebarOpen = false" x-cloak></div>
 
         <!-- Sidebar Navigation (Drawer di Mobile, Sticky di Desktop) -->
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+        <!-- id="sidebar-nav": CSS di atas menyembunyikannya di mobile sebelum Alpine siap -->
+        <aside id="sidebar-nav"
+               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
                class="fixed inset-y-0 left-0 z-50 w-72 sm:w-64 bg-slate-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 no-print shadow-2xl lg:shadow-none">
-            
+
             <!-- Logo Header -->
             <div class="h-16 flex items-center justify-between px-5 bg-slate-950/40 border-b border-slate-800 shrink-0">
                 <div class="flex items-center space-x-3">
@@ -87,7 +100,7 @@
                 @if(auth()->user()->isSuperAdmin())
                 <div class="px-3 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Menu Utama</div>
 
-                <a href="{{ route('dashboard') }}" 
+                <a href="{{ route('dashboard') }}"
                    @click="sidebarOpen = false"
                    class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="bi bi-grid-1x2-fill mr-3 text-base {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-400' }}"></i>
@@ -98,7 +111,7 @@
                 <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Data & Tamu</div>
 
                 <!-- Data Tamu -->
-                <a href="{{ route('guests.index') }}" 
+                <a href="{{ route('guests.index') }}"
                    @click="sidebarOpen = false"
                    class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('guests.*') && !request()->routeIs('guests.report') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="bi bi-people mr-3 text-base {{ request()->routeIs('guests.*') && !request()->routeIs('guests.report') ? 'text-white' : 'text-slate-400' }}"></i>
@@ -106,7 +119,7 @@
                 </a>
 
                 <!-- Rekap Laporan (Semua Role termasuk Anggota) -->
-                <a href="{{ route('guests.report') }}" 
+                <a href="{{ route('guests.report') }}"
                    @click="sidebarOpen = false"
                    class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('guests.report') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="bi bi-printer mr-3 text-base {{ request()->routeIs('guests.report') ? 'text-white' : 'text-slate-400' }}"></i>
@@ -117,7 +130,7 @@
                     <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Pengaturan Super Admin</div>
 
                     <!-- Klasifikasi (VIP, TK1, TK2, etc) -->
-                    <a href="{{ route('classifications.index') }}" 
+                    <a href="{{ route('classifications.index') }}"
                        @click="sidebarOpen = false"
                        class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('classifications.*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                         <i class="bi bi-diagram-3-fill mr-3 text-base {{ request()->routeIs('classifications.*') ? 'text-white' : 'text-amber-400' }}"></i>
@@ -126,7 +139,7 @@
                     </a>
 
                     <!-- Kelola Pengguna -->
-                    <a href="{{ route('users.index') }}" 
+                    <a href="{{ route('users.index') }}"
                        @click="sidebarOpen = false"
                        class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('users.*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                         <i class="bi bi-person-gear mr-3 text-base {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-400' }}"></i>
@@ -149,7 +162,7 @@
 
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden">
-            
+
             <!-- Top Navbar -->
             <header class="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 no-print shrink-0">
                 <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
@@ -176,7 +189,7 @@
                         </button>
 
                         <!-- Dropdown Menu -->
-                        <div x-show="userDropdown" 
+                        <div x-show="userDropdown"
                              @click.away="userDropdown = false"
                              x-transition:enter="transition ease-out duration-150"
                              x-transition:enter-start="opacity-0 scale-95"
@@ -185,7 +198,7 @@
                              x-transition:leave-start="opacity-100 scale-100"
                              x-transition:leave-end="opacity-0 scale-95"
                              class="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-xs" x-cloak>
-                            
+
                             <div class="px-4 py-2 border-b border-slate-100">
                                 <p class="font-bold text-slate-800 truncate">{{ auth()->user()->name }}</p>
                                 <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700">

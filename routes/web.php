@@ -22,16 +22,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
 
-    // 1. Data Tamu, Update Kehadiran & Laporan (Semua Role: Superadmin, Koordinator, Anggota)
+    // 1. Data Tamu, Edit Data, Update Kehadiran & Laporan (Semua Role: Superadmin, Koordinator, Anggota)
     Route::middleware('role:superadmin,koordinator,anggota')->group(function () {
         Route::get('/guests', [GuestController::class, 'index'])->name('guests.index');
-        Route::post('/guests/{guest}/status', [GuestController::class, 'markStatus'])->name('guests.mark');
+        Route::post('/guests/{guest}/status', [GuestController::class, 'markStatus'])->name('guests.mark')->whereNumber('guest');
+        Route::get('/guests/{guest}', [GuestController::class, 'show'])->name('guests.show')->whereNumber('guest');
+        Route::get('/guests/{guest}/edit', [GuestController::class, 'edit'])->name('guests.edit')->whereNumber('guest');
+        Route::put('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update')->whereNumber('guest');
         Route::get('/laporan-kehadiran', [GuestController::class, 'printReport'])->name('guests.report');
         Route::get('/laporan-kehadiran/export-excel', [GuestController::class, 'exportExcel'])->name('guests.export.excel');
         Route::get('/laporan-kehadiran/export-word', [GuestController::class, 'exportWord'])->name('guests.export.word');
     });
 
-    // 2. Nama Kegiatan, Kelola Data Tamu (Superadmin & Koordinator Tamu)
+    // 2. Nama Kegiatan, Tambah Tamu & Hapus Data Tamu (Hanya Superadmin & Koordinator)
     Route::middleware('role:superadmin,koordinator')->group(function () {
         Route::resource('events', EventController::class);
         Route::post('/events/{event}/activate', [EventController::class, 'setActive'])->name('events.activate');
@@ -40,14 +43,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/guests/template-excel', [GuestController::class, 'downloadTemplate'])->name('guests.template.excel');
         Route::post('/guests/import-excel', [GuestController::class, 'importExcel'])->name('guests.import.excel');
 
-        // guests.create HARUS sebelum guests.show agar tidak tertangkap wildcard {guest}
+        // Tambah Tamu, Hapus Tamu, dan Cetak Kartu Badge
         Route::get('/guests/create', [GuestController::class, 'create'])->name('guests.create');
         Route::post('/guests', [GuestController::class, 'store'])->name('guests.store');
-        Route::get('/guests/{guest}', [GuestController::class, 'show'])->name('guests.show');
-        Route::get('/guests/{guest}/edit', [GuestController::class, 'edit'])->name('guests.edit');
-        Route::put('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
-        Route::delete('/guests/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
-        Route::get('/guests/{guest}/badge', [GuestController::class, 'printBadge'])->name('guests.badge');
+        Route::delete('/guests/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy')->whereNumber('guest');
+        Route::get('/guests/{guest}/badge', [GuestController::class, 'printBadge'])->name('guests.badge')->whereNumber('guest');
     });
 
     // 3. Super Admin Khusus: Klasifikasi Tempat Duduk & Manajemen Pengguna

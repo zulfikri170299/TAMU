@@ -156,6 +156,47 @@ class GuestManagementTest extends TestCase
         $this->assertEquals('tidak_hadir', $guest->attendance_status);
     }
 
+    public function test_anggota_can_edit_guest_data_but_cannot_delete_guest()
+    {
+        $anggota = User::where('role', 'anggota')->first();
+        $guest = Guest::first();
+
+        // 1. Anggota can view edit form
+        $this->actingAs($anggota)
+            ->get("/guests/{$guest->id}/edit")
+            ->assertStatus(200)
+            ->assertSee($guest->name);
+
+        // 2. Anggota can update guest data
+        $response = $this->actingAs($anggota)->put("/guests/{$guest->id}", [
+            'event_id' => $guest->event_id,
+            'name' => 'Nama Diedit Anggota',
+            'position' => 'Jabatan Baru',
+            'institution' => 'Instansi Baru',
+            'seating_classification_id' => $guest->seating_classification_id,
+            'attendance_status' => 'hadir',
+            'attendance_day_h' => 'hadir',
+            'seat_number' => 'VIP (99)',
+            'notes' => 'Catatan diedit oleh anggota',
+        ]);
+
+        $response->assertRedirect('/guests?event_id='.$guest->event_id);
+        $response->assertSessionHas('success');
+
+        $guest->refresh();
+        $this->assertEquals('Nama Diedit Anggota', $guest->name);
+        $this->assertEquals('Jabatan Baru', $guest->position);
+        $this->assertEquals('Instansi Baru', $guest->institution);
+        $this->assertEquals('VIP (99)', $guest->seat_number);
+
+        // 3. Anggota CANNOT delete guest (must return 403 Forbidden)
+        $this->actingAs($anggota)
+            ->delete("/guests/{$guest->id}")
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('guests', ['id' => $guest->id]);
+    }
+
     public function test_guests_are_ordered_by_seating_classification_id()
     {
         $superadmin = User::where('role', 'superadmin')->first();

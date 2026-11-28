@@ -383,39 +383,37 @@
                             </div>
 
                             {{-- Icon Mata: Toggle Tampilkan Aksi Edit & Delete --}}
-                            @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                                <div class="shrink-0">
-                                    <button @click="openAction = !openAction" type="button"
-                                            :class="openAction ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-blue-50'"
-                                            class="w-7 h-7 rounded-lg flex items-center justify-center transition"
-                                            title="Tampilkan / Sembunyikan Aksi">
-                                        <i :class="openAction ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'" class="text-xs"></i>
-                                    </button>
-                                </div>
-                            @endif
+                            <div class="shrink-0">
+                                <button @click="openAction = !openAction" type="button"
+                                        :class="openAction ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-blue-50'"
+                                        class="w-7 h-7 rounded-lg flex items-center justify-center transition"
+                                        title="Tampilkan / Sembunyikan Aksi">
+                                    <i :class="openAction ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'" class="text-xs"></i>
+                                </button>
+                            </div>
                         </div>
 
                         {{-- ── PANEL AKSI TERSEMBUNYI (Edit & Hapus) ── --}}
-                        @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                            <div x-show="openAction"
-                                 x-transition:enter="transition ease-out duration-150"
-                                 x-transition:enter-start="opacity-0 -translate-y-1"
-                                 x-transition:enter-end="opacity-100 translate-y-0"
-                                 x-transition:leave="transition ease-in duration-100"
-                                 x-transition:leave-start="opacity-100 translate-y-0"
-                                 x-transition:leave-end="opacity-0 -translate-y-1"
-                                 x-cloak
-                                 class="border-t border-blue-100 bg-blue-50/60 p-2.5 flex items-center justify-between gap-2">
-                                <span class="text-[10px] text-slate-500 font-semibold italic">Edit status via menu Edit</span>
+                        <div x-show="openAction"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 -translate-y-1"
+                             x-transition:enter-end="opacity-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 translate-y-0"
+                             x-transition:leave-end="opacity-0 -translate-y-1"
+                             x-cloak
+                             class="border-t border-blue-100 bg-blue-50/60 p-2.5 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-slate-500 font-semibold italic">Edit status via menu Edit</span>
 
-                                <div class="flex items-center gap-1.5 ml-auto">
-                                    <a href="{{ route('guests.edit', $guest) }}"
-                                       class="px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
-                                       title="Edit Data Tamu & Status">
-                                        <i class="bi bi-pencil-fill text-[10px]"></i>
-                                        <span>Edit</span>
-                                    </a>
+                            <div class="flex items-center gap-1.5 ml-auto">
+                                <a href="{{ route('guests.edit', $guest) }}"
+                                   class="px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
+                                   title="Edit Data Tamu & Status">
+                                    <i class="bi bi-pencil-fill text-[10px]"></i>
+                                    <span>Edit</span>
+                                </a>
 
+                                @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
                                     <form action="{{ route('guests.destroy', $guest) }}" method="POST"
                                           onsubmit="return confirm('Hapus tamu {{ $guest->name }}?')" class="inline">
                                         @csrf
@@ -427,9 +425,9 @@
                                             <span>Hapus</span>
                                         </button>
                                     </form>
-                                </div>
+                                @endif
                             </div>
-                        @endif
+                        </div>
 
                     </div>
                 @empty
@@ -662,14 +660,14 @@
 
                                 <!-- 10. AKSI -->
                                 <td class="border border-slate-300 px-2 py-2 whitespace-nowrap text-center">
-                                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                                        <div class="inline-flex items-center justify-center gap-1.5">
-                                            <a href="{{ route('guests.edit', $guest) }}"
-                                               class="w-7 h-7 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition text-sm"
-                                               title="Edit Tamu">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </a>
+                                    <div class="inline-flex items-center justify-center gap-1.5">
+                                        <a href="{{ route('guests.edit', $guest) }}"
+                                           class="w-7 h-7 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition text-sm"
+                                           title="Edit Tamu">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
 
+                                        @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
                                             <form action="{{ route('guests.destroy', $guest) }}" method="POST" onsubmit="return confirm('Hapus tamu {{ $guest->name }}?')" class="inline">
                                                 @csrf
                                                 @method('DELETE')
@@ -679,11 +677,8 @@
                                                     <i class="bi bi-trash3"></i>
                                                 </button>
                                             </form>
-                                        </div>
-                                    @else
-                                        <!-- Akun Anggota: Tombol Cepat Status -->
-                                        <span class="text-[10px] text-slate-400 italic">Presensi Aktif</span>
-                                    @endif
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -814,14 +809,14 @@
                         Tutup
                     </button>
 
-                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                        <div class="flex items-center gap-1.5">
-                            <a :href="activeGuest ? activeGuest.editUrl : '#'"
-                               class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1">
-                                <i class="bi bi-pencil-square text-xs"></i>
-                                <span>Edit</span>
-                            </a>
+                    <div class="flex items-center gap-1.5">
+                        <a :href="activeGuest ? activeGuest.editUrl : '#'"
+                           class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1">
+                            <i class="bi bi-pencil-square text-xs"></i>
+                            <span>Edit</span>
+                        </a>
 
+                        @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
                             <form :action="activeGuest ? activeGuest.deleteUrl : '#'" method="POST"
                                   onsubmit="return confirm('Hapus tamu ini?')" class="inline">
                                 @csrf
@@ -831,8 +826,8 @@
                                     <i class="bi bi-trash3 text-xs"></i>
                                 </button>
                             </form>
-                        </div>
-                    @endif
+                        @endif
+                    </div>
                 </div>
 
             </div>

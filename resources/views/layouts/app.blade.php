@@ -47,16 +47,17 @@
         }
         /*
          * Sembunyikan sidebar di mobile sebelum Alpine.js siap.
-         * Setelah Alpine mount, ia menambahkan inline style via :style binding
-         * yang lebih spesifik dari rule ini, sehingga override berjalan benar.
-         * Di desktop (>= 1024px) aturan ini tidak berlaku.
+         * Class .sidebar-hidden dipakai sebelum Alpine mount.
+         * Setelah Alpine aktif, ia menghapus class ini dan kontrol via :class.
          */
-        @media (max-width: 1023px) {
-            #sidebar-nav {
-                transform: translateX(-100%);
+        .sidebar-hidden {
+            transform: translateX(-100%);
+        }
+        @media (min-width: 1024px) {
+            .sidebar-hidden {
+                transform: translateX(0);
             }
         }
-        /* Saat Alpine aktif dan sidebarOpen=true, inline style menimpa rule di atas */
     </style>
 </head>
 <body class="min-h-full bg-slate-50 text-slate-800 antialiased overflow-x-hidden" x-data="{ sidebarOpen: false }">
@@ -75,8 +76,9 @@
 
         <!-- Sidebar Navigation (Drawer di Mobile, Sticky di Desktop) -->
         <aside id="sidebar-nav"
-               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-               class="fixed inset-y-0 left-0 z-50 w-72 sm:w-64 bg-slate-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 no-print shadow-2xl lg:shadow-none">
+               class="sidebar-hidden fixed inset-y-0 left-0 z-50 w-72 sm:w-64 bg-slate-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 no-print shadow-2xl lg:shadow-none"
+               x-init="$el.classList.remove('sidebar-hidden')"
+               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
 
             <!-- Logo Header -->
             <div class="h-16 flex items-center justify-between px-5 bg-slate-950/40 border-b border-slate-800 shrink-0">

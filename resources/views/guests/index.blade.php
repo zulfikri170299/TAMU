@@ -490,7 +490,8 @@
 
                                     <!-- 4. Konfirmasi Kehadiran (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
                                     <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
+                                              onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
                                             @csrf
                                             <input type="hidden" name="type" value="konfirmasi">
                                             <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
@@ -504,7 +505,8 @@
 
                                     <!-- 5. Kehadiran Hari H (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
                                     <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
+                                              onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
                                             @csrf
                                             <input type="hidden" name="type" value="day_h">
                                             <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">

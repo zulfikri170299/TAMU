@@ -20,7 +20,7 @@
     <div class="fixed inset-0 z-0 bg-gradient-to-b from-slate-950/90 via-slate-950/80 to-slate-950/95"></div>
 
     <!-- Kontainer Form Login (Vertikal Rapi & Terpusat) -->
-    <div class="relative z-10 w-full max-w-md my-auto" x-data="{ selectedRole: 'superadmin', showPassword: false }">
+    <div class="relative z-10 w-full max-w-md my-auto" x-data="{ showPassword: false }">
         
         <!-- Login Card Glassmorphism -->
         <div class="bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]">
@@ -69,10 +69,10 @@
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                             <i class="bi bi-person-badge text-base"></i>
                         </div>
-                        <input type="text" name="login" id="login" required autofocus
-                               value="{{ old('login', 'admin@tamu.com') }}"
+                        <input type="text" name="login" id="login" autocomplete="username" required autofocus
+                               value="{{ old('login') }}"
                                class="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition shadow-inner"
-                               placeholder="admin@tamu.com atau superadmin">
+                               placeholder="Masukkan email atau username">
                     </div>
                     @error('login')
                         <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
@@ -88,8 +88,7 @@
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                             <i class="bi bi-shield-lock text-base"></i>
                         </div>
-                        <input :type="showPassword ? 'text' : 'password'" name="password" id="password" required
-                               value="password"
+                        <input type="password" :type="showPassword ? 'text' : 'password'" name="password" id="password" autocomplete="current-password" required
                                class="w-full pl-10 pr-11 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition shadow-inner"
                                placeholder="••••••••">
                         <button type="button"
@@ -101,13 +100,12 @@
                     </div>
                 </div>
 
-                <!-- Remember Me & Default Password Hint -->
-                <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+                <!-- Remember Me -->
+                <div class="text-xs text-slate-400 pt-1">
                     <label class="flex items-center cursor-pointer select-none">
                         <input type="checkbox" name="remember" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-blue-600 focus:ring-0">
                         <span class="ml-2 text-slate-300">Ingat saya</span>
                     </label>
-                    <span class="text-slate-400 text-[11px]">Default: <code class="bg-slate-800 px-1 py-0.5 rounded text-amber-300 font-mono">password</code></span>
                 </div>
 
                 <!-- Tombol Submit -->
@@ -117,30 +115,6 @@
                 </button>
             </form>
 
-            <!-- 1-Click Fast Role Selector for Testing -->
-            <div class="mt-6 pt-5 border-t border-white/10">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">Akun Cepat (Uji Coba 3 Role):</p>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" 
-                            onclick="fillAccount('admin@tamu.com', 'password')"
-                            class="px-2 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs text-center transition">
-                        <div class="font-bold">Super Admin</div>
-                        <div class="text-[10px] text-amber-400/70">Full Akses</div>
-                    </button>
-                    <button type="button" 
-                            onclick="fillAccount('koordinator@tamu.com', 'password')"
-                            class="px-2 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-xs text-center transition">
-                        <div class="font-bold">Koordinator</div>
-                        <div class="text-[10px] text-indigo-400/70">Data Tamu</div>
-                    </button>
-                    <button type="button" 
-                            onclick="fillAccount('anggota@tamu.com', 'password')"
-                            class="px-2 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs text-center transition">
-                        <div class="font-bold">Anggota</div>
-                        <div class="text-[10px] text-emerald-400/70">Presensi/Scan</div>
-                    </button>
-                </div>
-            </div>
         </div>
 
         <!-- Footer -->
@@ -149,11 +123,5 @@
         </div>
     </div>
 
-    <script>
-        function fillAccount(login, password) {
-            document.getElementById('login').value = login;
-            document.getElementById('password').value = password;
-        }
-    </script>
 </body>
 </html>

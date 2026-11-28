@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - Sistem Pendataan Tamu Polda NTB</title>
+    <title>Masuk - Sistem Pendataan Tamu</title>
     <link rel="icon" type="image/png" href="{{ asset('images/lambang-polda-ntb.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -22,34 +22,25 @@
     <!-- Kontainer Form Login (Vertikal Rapi & Terpusat) -->
     <div class="relative z-10 w-full max-w-md my-auto" x-data="{ selectedRole: 'superadmin', showPassword: false }">
         
-        <!-- Header & Logo Polda NTB (Disusun Vertikal Sempurna) -->
-        <div class="flex flex-col items-center justify-center text-center mb-6">
-            <!-- Lambang Polda NTB -->
-            <div class="mb-3">
-                <img src="{{ asset('images/lambang-polda-ntb.png') }}" 
-                     alt="Lambang Polda NTB" 
-                     class="w-20 h-auto sm:w-24 max-h-24 sm:max-h-28 object-contain mx-auto filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)]">
-            </div>
-
-            <!-- Badge Instansi (Selalu di bawah logo dan berada di tengah) -->
-            <div class="mb-2">
-                <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-slate-900/90 border border-amber-500/30 text-amber-400 text-[11px] font-bold tracking-widest uppercase shadow-sm">
-                    Kepolisian Daerah Nusa Tenggara Barat
-                </span>
-            </div>
-
-            <!-- Judul Aplikasi -->
-            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-md">
-                Sistem Pendataan Tamu
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-300 font-medium mt-1">
-                Data Aman, Tepat dan Akurat
-            </p>
-        </div>
-
         <!-- Login Card Glassmorphism -->
         <div class="bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]">
             
+            <!-- Logo & Judul di Dalam Form / Card -->
+            <div class="flex flex-col items-center justify-center text-center mb-6">
+                <!-- Lambang Polda NTB -->
+                <img src="{{ asset('images/lambang-polda-ntb.png') }}" 
+                     alt="Lambang Polda NTB" 
+                     class="w-16 h-auto sm:w-20 max-h-20 sm:max-h-24 object-contain mx-auto filter drop-shadow-[0_6px_14px_rgba(0,0,0,0.7)] mb-3">
+
+                <!-- Judul Aplikasi -->
+                <h1 class="text-xl sm:text-2xl font-black uppercase tracking-wide text-white drop-shadow-sm">
+                    SISTEM PENDATAAN TAMU
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400 font-medium mt-1">
+                    Data Aman, Tepat dan Akurat
+                </p>
+            </div>
+
             {{-- Alert Notifikasi Error --}}
             @if (session('error'))
                 <div class="mb-5 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2.5">

@@ -11,11 +11,7 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            if (Auth::user()->hasRole(['anggota', 'koordinator'])) {
-                return redirect()->route('guests.index');
-            }
-
-            return redirect()->route('dashboard');
+            return redirect()->route('guests.index');
         }
 
         return view('auth.login');
@@ -43,7 +39,7 @@ class AuthController extends Controller
                 return redirect()->route('guests.index')->with('success', 'Selamat datang, '.Auth::user()->name.'! Silakan pilih nama kegiatan.');
             }
 
-            return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang kembali, '.Auth::user()->name.'!');
+            return redirect()->intended(route('guests.index'))->with('success', 'Selamat datang kembali, '.Auth::user()->name.'!');
         }
 
         return back()->withErrors([

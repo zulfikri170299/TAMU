@@ -16,23 +16,7 @@
             <p class="text-[11px] text-slate-500 mt-0.5">Perbarui nama, jabatan, klasifikasi, instansi, kehadiran, posisi duduk, atau keterangan.</p>
         </div>
 
-        <form action="{{ route('guests.update', $guest) }}" method="POST" class="space-y-3"
-              x-data="{
-                  selectedClass: '{{ old('seating_classification_id', $guest->seating_classification_id ?? '') }}',
-                  seatNumber: '{{ old('seat_number', $guest->seat_number ?? '') }}',
-                  seatOrder: '',
-                  classNames: {
-                      @foreach($classifications as $c)
-                          '{{ $c->id }}': '{{ addslashes($c->name) }}',
-                      @endforeach
-                  },
-                  updateSeatFromOrder() {
-                      if (!this.seatOrder) return;
-                      let cName = this.classNames[this.selectedClass] || '';
-                      let cleanCode = cName.replace(/\s+/g, '');
-                      this.seatNumber = cleanCode ? (cleanCode + ' (' + this.seatOrder + ')') : this.seatOrder;
-                  }
-              }">
+        <form action="{{ route('guests.update', $guest) }}" method="POST" class="space-y-3">
             @csrf
             @method('PUT')
 
@@ -92,7 +76,7 @@
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
                             Klasifikasi
                         </label>
-                        <select name="seating_classification_id" x-model="selectedClass" @change="updateSeatFromOrder()"
+                        <select name="seating_classification_id"
                                 class="w-full px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition">
                             <option value="">-- Pilih Klasifikasi --</option>
                             @foreach($classifications as $c)
@@ -103,28 +87,7 @@
                         </select>
                     </div>
 
-                    <!-- POSISI TEMPAT DUDUK DENGAN PEMILIH NOMOR URUT -->
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                                Posisi Tempat Duduk
-                            </label>
-                            <span class="text-[10px] text-blue-600 font-bold">Pilih No Urut / Ketik</span>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <select x-model="seatOrder" @change="updateSeatFromOrder()"
-                                    class="w-24 px-2 py-1.5 sm:py-2 bg-blue-50 border border-blue-300 rounded-lg text-xs font-bold text-blue-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                <option value="">No Urut</option>
-                                @for($i = 1; $i <= 50; $i++)
-                                    <option value="{{ $i }}">No {{ $i }}</option>
-                                @endfor
-                            </select>
-
-                            <input type="text" name="seat_number" x-model="seatNumber"
-                                   class="flex-1 px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition"
-                                   placeholder="Contoh: TK4 (2)">
-                        </div>
-                    </div>
+                    @include('guests.seat-pin-editor')
                 </div>
 
                 <!-- KEHADIRAN: KONFIRMASI KEHADIRAN & KEHADIRAN HARI H -->

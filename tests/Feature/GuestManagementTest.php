@@ -8,6 +8,7 @@ use App\Models\SeatingClassification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class GuestManagementTest extends TestCase
@@ -42,14 +43,34 @@ class GuestManagementTest extends TestCase
         $response->assertRedirect('/guests');
     }
 
-    public function test_superadmin_can_access_dashboard_and_classifications()
+    public function test_superadmin_login_redirects_to_guest_event_selection(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'is_active' => true]);
+
+        $response = $this->post('/login', [
+            'login' => $superadmin->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirectToRoute('guests.index');
+    }
+
+    public function test_superadmin_uses_guest_event_selection_instead_of_dashboard(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'is_active' => true]);
+
+        $this->actingAs($superadmin)->get('/')->assertRedirectToRoute('guests.index');
+        $this->followingRedirects()
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Pilih Nama Kegiatan')
+            ->assertSee('Data Tamu')
+            ->assertDontSee('Dashboard');
+    }
+
+    public function test_superadmin_can_access_classifications(): void
     {
         $superadmin = User::where('role', 'superadmin')->first();
-
-        $this->actingAs($superadmin)
-            ->get('/dashboard')
-            ->assertStatus(200)
-            ->assertSee('Super Admin');
 
         $this->actingAs($superadmin)
             ->get('/classifications')
@@ -157,6 +178,105 @@ class GuestManagementTest extends TestCase
 
         $guest->refresh();
         $this->assertEquals('tidak_hadir', $guest->attendance_status);
+    }
+
+    public function test_invitation_summary_counts_all_guests_in_the_selected_event_by_classification(): void
+    {
+        $anggota = User::where('role', 'anggota')->firstOrFail();
+        $event = Event::create(['title' => 'Kegiatan rekap undangan', 'is_active' => false]);
+        $otherEvent = Event::create(['title' => 'Kegiatan lain', 'is_active' => false]);
+        $classification = $event->classifications()->create(['name' => 'Tamu Kehormatan', 'code' => 'KEHORMATAN']);
+
+        $event->guests()->createMany([
+            ['guest_code' => 'TMU-REKAP-01', 'name' => 'Undangan ditemukan', 'seating_classification_id' => $classification->id],
+            ['guest_code' => 'TMU-REKAP-02', 'name' => 'Undangan lain', 'seating_classification_id' => $classification->id],
+            ['guest_code' => 'TMU-REKAP-03', 'name' => 'Undangan tanpa klasifikasi'],
+        ]);
+        $otherEvent->guests()->create([
+            'guest_code' => 'TMU-REKAP-04',
+            'name' => 'Undangan kegiatan lain',
+            'seating_classification_id' => $classification->id,
+        ]);
+
+        $response = $this->actingAs($anggota)->get(route('guests.index', [
+            'event_id' => $event->id,
+            'search' => 'Undangan ditemukan',
+        ]));
+
+        $response->assertOk()->assertSee('Undangan ditemukan')->assertDontSee('Undangan lain');
+        $pageText = strip_tags($response->getContent());
+        $this->assertMatchesRegularExpression('/Daftar Tamu\s+1\b/', $pageText);
+        $this->assertMatchesRegularExpression(
+            '/Undangan per klasifikasi\s+Tamu Kehormatan\s+2\s+Tanpa klasifikasi\s+1\b/',
+            $pageText,
+        );
+    }
+
+    public function test_event_cards_show_day_h_attendance_separately_from_confirmation(): void
+    {
+        $anggota = User::where('role', 'anggota')->firstOrFail();
+        $event = Event::create(['title' => 'Kegiatan kartu Hari H', 'location' => 'Aula Utama', 'is_active' => false]);
+        $event->guests()->createMany([
+            ['guest_code' => 'TMU-KARTU-01', 'name' => 'Tamu hadir', 'attendance_status' => 'hadir', 'attendance_day_h' => 'hadir'],
+            ['guest_code' => 'TMU-KARTU-02', 'name' => 'Tamu telah konfirmasi', 'attendance_status' => 'hadir', 'attendance_day_h' => 'tidak_hadir'],
+            ['guest_code' => 'TMU-KARTU-03', 'name' => 'Tamu belum hadir', 'attendance_status' => 'tidak_hadir', 'attendance_day_h' => 'belum_hadir'],
+        ]);
+
+        $response = $this->actingAs($anggota)->get(route('guests.index'));
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/Kegiatan kartu Hari H\s+Aula Utama\s+3 Tamu\s+Konfirmasi Kehadiran\s+2 Hadir\s+1 Tidak Hadir\s+Kehadiran Hari H\s+1 Hadir\s+2 Tidak Hadir/',
+            strip_tags($response->getContent()),
+        );
+        foreach (['status', 'attendance_day_h'] as $filter) {
+            foreach (['hadir', 'tidak_hadir'] as $status) {
+                $url = route('guests.index', ['event_id' => $event->id, $filter => $status]);
+                $response->assertSee('href="'.e($url).'"', false);
+            }
+        }
+    }
+
+    #[TestWith(['hadir', ['Tamu Hari H hadir'], ['Tamu Hari H absen', 'Tamu Hari H tertunda']])]
+    #[TestWith(['tidak_hadir', ['Tamu Hari H absen', 'Tamu Hari H tertunda'], ['Tamu Hari H hadir']])]
+    public function test_guest_list_filters_by_day_h_attendance(string $status, array $visibleGuests, array $hiddenGuests): void
+    {
+        $anggota = User::where('role', 'anggota')->firstOrFail();
+        $event = Event::create(['title' => 'Kegiatan filter Hari H', 'is_active' => false]);
+        $event->guests()->createMany([
+            ['guest_code' => 'TMU-FILTER-01', 'name' => 'Tamu Hari H hadir', 'attendance_status' => 'tidak_hadir', 'attendance_day_h' => 'hadir'],
+            ['guest_code' => 'TMU-FILTER-02', 'name' => 'Tamu Hari H absen', 'attendance_status' => 'hadir', 'attendance_day_h' => 'tidak_hadir'],
+            ['guest_code' => 'TMU-FILTER-03', 'name' => 'Tamu Hari H tertunda', 'attendance_status' => 'hadir', 'attendance_day_h' => 'belum_hadir'],
+        ]);
+
+        $response = $this->actingAs($anggota)->get(route('guests.index', [
+            'event_id' => $event->id,
+            'attendance_day_h' => $status,
+        ]));
+
+        $response->assertOk()->assertSee($visibleGuests)->assertDontSee($hiddenGuests);
+        $this->assertMatchesRegularExpression('/Daftar Tamu\s+'.count($visibleGuests).'\b/', strip_tags($response->getContent()));
+    }
+
+    public function test_day_h_report_counts_legacy_pending_status_as_absent(): void
+    {
+        $anggota = User::where('role', 'anggota')->firstOrFail();
+        $event = Event::create(['title' => 'Kegiatan rekap Hari H', 'is_active' => false]);
+        foreach (['hadir', 'tidak_hadir', 'belum_hadir'] as $attendanceStatus) {
+            $event->guests()->create([
+                'guest_code' => 'TMU-REKAP-'.$attendanceStatus,
+                'name' => 'Tamu rekap '.$attendanceStatus,
+                'attendance_day_h' => $attendanceStatus,
+            ]);
+        }
+
+        $response = $this->actingAs($anggota)->get(route('guests.report', ['event_id' => $event->id]));
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/Kehadiran Hari H\s+Hadir:\s+1\s+Tidak Hadir:\s+2\b/',
+            strip_tags($response->getContent()),
+        );
     }
 
     public function test_anggota_can_edit_guest_data_but_cannot_delete_guest()

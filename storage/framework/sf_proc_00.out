@@ -1,0 +1,11 @@
+ M app/Http/Controllers/AuthController.php
+ D app/Http/Controllers/DashboardController.php
+ M app/Http/Controllers/GuestController.php
+ D resources/views/dashboard/index.blade.php
+ M resources/views/guests/create.blade.php
+ M resources/views/guests/edit.blade.php
+ M resources/views/guests/index.blade.php
+ M resources/views/guests/print_report.blade.php
+ M resources/views/layouts/app.blade.php
+ M routes/web.php
+ M tests/Feature/GuestManagementTest.php

@@ -20,6 +20,7 @@ class Guest extends Model
         'institution', // Instansi (misal: POLDA NTB)
         'seating_classification_id',
         'seat_number', // Posisi Tempat Duduk (misal: TK4 (2))
+        'seat_pin',
         'attendance_status', // Konfirmasi Kehadiran: 'hadir', 'tidak_hadir'
         'attendance_day_h', // Kehadiran Hari H: 'hadir', 'tidak_hadir'
         'check_in_time',
@@ -31,6 +32,7 @@ class Guest extends Model
     {
         return [
             'check_in_time' => 'datetime',
+            'seat_pin' => 'array',
         ];
     }
 

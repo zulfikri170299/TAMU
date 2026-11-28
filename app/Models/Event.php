@@ -23,6 +23,7 @@ class Event extends Model
         return [
             'event_date' => 'date',
             'is_active' => 'boolean',
+            'floor_plan_rotation' => 'integer',
         ];
     }
 
@@ -34,6 +35,11 @@ class Event extends Model
     public function classifications(): HasMany
     {
         return $this->hasMany(SeatingClassification::class);
+    }
+
+    public function floorPlanVersion(): ?string
+    {
+        return $this->floor_plan_path ? hash('sha256', $this->floor_plan_path) : null;
     }
 
     public function getGuestsCountAttribute(): int

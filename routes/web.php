@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\FloorPlanController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\SeatingClassificationController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
 // Guest Auth Routes
@@ -17,8 +18,8 @@ Route::middleware('guest')->group(function () {
 // Authenticated Routes
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/', fn (): RedirectResponse => redirect()->route('guests.index'))->name('dashboard');
+    Route::get('/dashboard', fn (): RedirectResponse => redirect()->route('guests.index'));
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
 
@@ -28,6 +29,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/guests/{guest}/status', [GuestController::class, 'markStatus'])->name('guests.mark')->whereNumber('guest');
         Route::get('/guests/{guest}', [GuestController::class, 'show'])->name('guests.show')->whereNumber('guest');
         Route::get('/guests/{guest}/edit', [GuestController::class, 'edit'])->name('guests.edit')->whereNumber('guest');
+        Route::get('/guests/{guest}/posisi-duduk', [FloorPlanController::class, 'seat'])->name('guests.seat')->whereNumber('guest');
+        Route::get('/events/{event}/denah/gambar/{version}', [FloorPlanController::class, 'image'])->name('floor-plans.image')->whereNumber('event');
         Route::put('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update')->whereNumber('guest');
         Route::get('/laporan-kehadiran', [GuestController::class, 'printReport'])->name('guests.report');
         Route::get('/laporan-kehadiran/export-excel', [GuestController::class, 'exportExcel'])->name('guests.export.excel');
@@ -36,6 +39,9 @@ Route::middleware('auth')->group(function () {
 
     // 2. Nama Kegiatan, Tambah Tamu & Hapus Data Tamu (Hanya Superadmin & Koordinator)
     Route::middleware('role:superadmin,koordinator')->group(function () {
+        Route::get('/denah', [FloorPlanController::class, 'index'])->name('floor-plans.index');
+        Route::put('/events/{event}/denah', [FloorPlanController::class, 'update'])->name('floor-plans.update')->whereNumber('event');
+        Route::patch('/events/{event}/denah/orientasi', [FloorPlanController::class, 'rotate'])->name('floor-plans.rotate')->whereNumber('event');
         Route::resource('events', EventController::class);
         Route::post('/events/{event}/activate', [EventController::class, 'setActive'])->name('events.activate');
 

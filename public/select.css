@@ -1,0 +1,94 @@
+select:not([multiple]):not([size]) {
+    border-color: #cbd5e1;
+    border-radius: 0.75rem;
+    background-color: #f8fafc;
+    color: #334155;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+select:not([multiple]):not([size]):not(:disabled):hover {
+    border-color: #94a3b8;
+    background-color: #fff;
+}
+
+select:not([multiple]):not([size]):focus-visible {
+    border-color: #2563eb;
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px #3b82f633;
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+        appearance: base-select;
+    }
+
+    select:not([multiple]):not([size]) {
+        gap: 0.625rem;
+        cursor: pointer;
+    }
+
+    select:not([multiple]):not([size])::picker(select) {
+        max-block-size: min(18rem, 50vh);
+        max-inline-size: calc(100vw - 1.5rem);
+        overflow-y: auto;
+        padding: 0.25rem;
+        margin-block: 0.3rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background-color: #fff;
+        color: #334155;
+        box-shadow: 0 8px 24px #0f172a26;
+    }
+
+    select:not([multiple]):not([size])::picker-icon {
+        color: #64748b;
+    }
+
+    select:not([multiple]):not([size]):open::picker-icon {
+        rotate: 180deg;
+    }
+
+    select:not([multiple]):not([size]) option {
+        min-block-size: 2.25rem;
+        padding: 0.5rem 0.625rem;
+        gap: 0.5rem;
+        border: 0;
+        border-radius: 0.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    select:not([multiple]):not([size]) option:checked {
+        background-color: #eff6ff;
+        color: #1e40af;
+        font-weight: 600;
+    }
+
+    select:not([multiple]):not([size]) option:not(:disabled):hover,
+    select:not([multiple]):not([size]) option:focus-visible {
+        background-color: #dbeafe;
+        color: #1e3a8a;
+    }
+
+    select:not([multiple]):not([size]) option:focus-visible {
+        outline: 2px solid #60a5fa;
+        outline-offset: -2px;
+    }
+
+    select:not([multiple]):not([size]) option::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        select:not([multiple]):not([size])::picker-icon {
+            transition: rotate 150ms ease;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    select:not([multiple]):not([size]) {
+        transition: none;
+    }
+}

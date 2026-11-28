@@ -96,6 +96,17 @@
                     </div>
 
                     <div>
+                        <dt class="font-bold uppercase tracking-wider text-slate-400">Posisi Tempat Duduk</dt>
+                        <dd class="mt-1 text-sm font-semibold text-slate-800">
+                            @if(filled($guest->seat_number))
+                                <a href="{{ route('guests.seat', $guest) }}" class="text-blue-700 underline underline-offset-2">{{ $guest->seat_number }}</a>
+                            @else
+                                -
+                            @endif
+                        </dd>
+                    </div>
+
+                    <div>
                         <dt class="font-bold uppercase tracking-wider text-slate-400">Waktu Presensi Masuk</dt>
                         <dd class="mt-1 text-sm font-mono text-slate-700">
                             {{ $guest->check_in_time ? $guest->check_in_time->format('H:i:s, d M Y') : 'Belum Melakukan Presensi' }}

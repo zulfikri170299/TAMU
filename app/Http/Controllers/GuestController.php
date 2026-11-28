@@ -6,26 +6,31 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Models\SeatingClassification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class GuestController extends Controller
 {
     public function index(Request $request)
     {
-        $events = Event::withCount([
-            'guests as total_guests',
-            'guests as present_guests' => function ($query) {
-                $query->where('attendance_status', 'hadir');
-            },
-            'guests as absent_guests' => function ($query) {
-                $query->where('attendance_status', 'tidak_hadir');
-            },
-        ])->orderByDesc('created_at')->get();
-
         $eventId = $request->input('event_id');
         $currentEvent = $eventId ? Event::find($eventId) : null;
 
         if (! $currentEvent) {
+            $events = Event::withCount([
+                'guests as total_guests',
+                'guests as present_guests' => function ($query) {
+                    $query->where('attendance_status', 'hadir');
+                },
+                'guests as absent_guests' => function ($query) {
+                    $query->where('attendance_status', 'tidak_hadir');
+                },
+                'guests as day_h_present_guests' => function ($query) {
+                    $query->where('attendance_day_h', 'hadir');
+                },
+            ])->orderByDesc('created_at')->get();
+
             return view('guests.index', [
                 'events' => $events,
                 'eventId' => null,
@@ -60,13 +65,30 @@ class GuestController extends Controller
             $query->where('attendance_status', $status);
         }
 
+        $dayHStatus = $request->query('attendance_day_h');
+        if ($dayHStatus === 'hadir') {
+            $query->where('attendance_day_h', 'hadir');
+        } elseif ($dayHStatus === 'tidak_hadir') {
+            $query->where(function ($query) {
+                $query->where('attendance_day_h', '!=', 'hadir')->orWhereNull('attendance_day_h');
+            });
+        }
+
         $guests = $query->orderBy('seating_classification_id', 'asc')->orderBy('name', 'asc')->paginate(15)->withQueryString();
         $classifications = SeatingClassification::where('event_id', $currentEvent->id)->orderBy('id', 'asc')->get();
         if ($classifications->isEmpty()) {
             $classifications = SeatingClassification::orderBy('id', 'asc')->get();
         }
 
-        return view('guests.index', compact('guests', 'classifications', 'events', 'eventId', 'currentEvent'));
+        $invitationCounts = $currentEvent->guests()
+            ->selectRaw('seating_classification_id, count(*) as invitation_count')
+            ->with('classification:id,name,color_badge')
+            ->groupBy('seating_classification_id')
+            ->orderByRaw('case when seating_classification_id is null then 1 else 0 end')
+            ->orderBy('seating_classification_id')
+            ->get();
+
+        return view('guests.index', compact('guests', 'classifications', 'eventId', 'currentEvent', 'invitationCounts'));
     }
 
     public function create(Request $request)
@@ -102,7 +124,9 @@ class GuestController extends Controller
             'attendance_status' => 'nullable|in:hadir,tidak_hadir',
             'attendance_day_h' => 'nullable|in:hadir,tidak_hadir',
             'notes' => 'nullable|string',
+            ...$this->seatPinRules(),
         ]);
+        $validated = $this->withSeatPin($validated, $request);
 
         $lastGuest = Guest::latest('id')->first();
         $nextNumber = $lastGuest ? ($lastGuest->id + 1) : 1;
@@ -152,7 +176,9 @@ class GuestController extends Controller
             'attendance_status' => 'required|in:hadir,tidak_hadir',
             'attendance_day_h' => 'nullable|in:hadir,tidak_hadir',
             'notes' => 'nullable|string',
+            ...$this->seatPinRules(),
         ]);
+        $validated = $this->withSeatPin($validated, $request, $guest);
 
         $validated['attendance_day_h'] = $validated['attendance_day_h'] ?? 'tidak_hadir';
 
@@ -167,6 +193,55 @@ class GuestController extends Controller
         $guest->update($validated);
 
         return redirect()->route('guests.index', ['event_id' => $validated['event_id']])->with('success', 'Data tamu berhasil diperbarui!');
+    }
+
+    /** @return array<string, string> */
+    private function seatPinRules(): array
+    {
+        return [
+            'seat_pin_x' => 'nullable|required_with:seat_pin_y|numeric|between:0,100',
+            'seat_pin_y' => 'nullable|required_with:seat_pin_x|numeric|between:0,100',
+            'seat_plan_version' => 'nullable|required_with:seat_pin_x,seat_pin_y|string|regex:/^[a-f0-9]{64}$/D',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function withSeatPin(array $attributes, Request $request, ?Guest $guest = null): array
+    {
+        $version = $attributes['seat_plan_version'] ?? null;
+        $x = $attributes['seat_pin_x'] ?? null;
+        $y = $attributes['seat_pin_y'] ?? null;
+        $attributes = Arr::except($attributes, ['seat_plan_version', 'seat_pin_x', 'seat_pin_y']);
+
+        if ($version !== null) {
+            abort_unless($request->user()->hasRole(['superadmin', 'koordinator']), 403);
+
+            if (Event::find($attributes['event_id'])?->floorPlanVersion() !== $version) {
+                throw ValidationException::withMessages(['seat_plan_version' => 'Denah sudah berubah. Pilih kembali posisi pin pada denah terbaru.']);
+            }
+
+            if ($x !== null && blank($attributes['seat_number'] ?? null)) {
+                throw ValidationException::withMessages(['seat_number' => 'Isi posisi tempat duduk sebelum menyimpan pin.']);
+            }
+
+            $attributes['seat_pin'] = $x === null ? null : ['x' => round((float) $x, 4), 'y' => round((float) $y, 4), 'version' => $version];
+
+            return $attributes;
+        }
+
+        if ($guest?->seat_pin) {
+            foreach (['event_id', 'seating_classification_id', 'seat_number'] as $field) {
+                if (array_key_exists($field, $attributes) && (string) $attributes[$field] !== (string) $guest->{$field}) {
+                    $attributes['seat_pin'] = null;
+                    break;
+                }
+            }
+        }
+
+        return $attributes;
     }
 
     public function destroy(Guest $guest)
@@ -252,6 +327,8 @@ class GuestController extends Controller
         }
 
         $guests = $query->orderBy('seating_classification_id', 'asc')->orderBy('name', 'asc')->get();
+        $dayHPresentCount = $guests->whereStrict('attendance_day_h', 'hadir')->count();
+        $dayHAbsentCount = $guests->count() - $dayHPresentCount;
         $classifications = ($eventId && $eventId !== 'all')
             ? SeatingClassification::where('event_id', $eventId)->orderBy('id', 'asc')->get()
             : SeatingClassification::orderBy('id', 'asc')->get();
@@ -259,7 +336,7 @@ class GuestController extends Controller
         $selectedClassification = $classId ? SeatingClassification::find($classId) : null;
         $selectedEvent = $eventId && $eventId !== 'all' ? Event::find($eventId) : null;
 
-        return view('guests.print_report', compact('guests', 'classifications', 'selectedClassification', 'status', 'events', 'selectedEvent'));
+        return view('guests.print_report', compact('guests', 'classifications', 'selectedClassification', 'status', 'events', 'selectedEvent', 'dayHPresentCount', 'dayHAbsentCount'));
     }
 
     private function buildExportQuery(Request $request): array

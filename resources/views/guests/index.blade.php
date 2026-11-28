@@ -94,18 +94,35 @@
                             </div>
                         </div>
 
-                        <!-- Baris Bawah: Statistik Ringkas (Total, Hadir, Tidak Hadir) & Tombol Masuk -->
-                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                                <span class="bg-slate-100 px-2 py-0.5 rounded-md font-bold text-slate-700 text-[10px] sm:text-[11px]">
+                        <div class="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-2.5">
+                            <div class="grid gap-1.5 text-[11px]">
+                                <span class="w-fit rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
                                     {{ $ev->total_guests }} Tamu
                                 </span>
-                                <span class="text-emerald-600 font-bold text-[10px] sm:text-[11px] flex items-center gap-1">
-                                    <i class="bi bi-check-circle-fill"></i> {{ $ev->present_guests }} Hadir
-                                </span>
-                                <span class="text-rose-600 font-bold text-[10px] sm:text-[11px] flex items-center gap-1">
-                                    <i class="bi bi-x-circle-fill"></i> {{ $ev->absent_guests }} Tidak Hadir
-                                </span>
+                                <dl class="grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-3" onclick="event.stopPropagation()">
+                                    <dt id="confirmation-{{ $ev->id }}" class="font-semibold text-slate-700">Konfirmasi Kehadiran</dt>
+                                    <dd class="flex flex-wrap gap-x-2 gap-y-1 font-semibold tabular-nums">
+                                        <a href="{{ route('guests.index', ['event_id' => $ev->id, 'status' => 'hadir']) }}" aria-describedby="confirmation-{{ $ev->id }}"
+                                           class="rounded text-emerald-700 underline decoration-emerald-700/40 underline-offset-2 hover:decoration-current focus-visible:outline focus-visible:outline-2">
+                                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ $ev->present_guests }} Hadir
+                                        </a>
+                                        <a href="{{ route('guests.index', ['event_id' => $ev->id, 'status' => 'tidak_hadir']) }}" aria-describedby="confirmation-{{ $ev->id }}"
+                                           class="rounded text-rose-700 underline decoration-rose-700/40 underline-offset-2 hover:decoration-current focus-visible:outline focus-visible:outline-2">
+                                            <i class="bi bi-x-circle-fill" aria-hidden="true"></i> {{ $ev->absent_guests }} Tidak Hadir
+                                        </a>
+                                    </dd>
+                                    <dt id="day-h-attendance-{{ $ev->id }}" class="mt-1 font-semibold text-slate-700 sm:mt-0">Kehadiran Hari H</dt>
+                                    <dd class="flex flex-wrap gap-x-2 gap-y-1 font-semibold tabular-nums">
+                                        <a href="{{ route('guests.index', ['event_id' => $ev->id, 'attendance_day_h' => 'hadir']) }}" aria-describedby="day-h-attendance-{{ $ev->id }}"
+                                           class="rounded text-emerald-700 underline decoration-emerald-700/40 underline-offset-2 hover:decoration-current focus-visible:outline focus-visible:outline-2">
+                                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ $ev->day_h_present_guests }} Hadir
+                                        </a>
+                                        <a href="{{ route('guests.index', ['event_id' => $ev->id, 'attendance_day_h' => 'tidak_hadir']) }}" aria-describedby="day-h-attendance-{{ $ev->id }}"
+                                           class="rounded text-rose-700 underline decoration-rose-700/40 underline-offset-2 hover:decoration-current focus-visible:outline focus-visible:outline-2">
+                                            <i class="bi bi-x-circle-fill" aria-hidden="true"></i> {{ $ev->total_guests - $ev->day_h_present_guests }} Tidak Hadir
+                                        </a>
+                                    </dd>
+                                </dl>
                             </div>
 
                             <a href="{{ route('guests.index', ['event_id' => $ev->id]) }}"
@@ -135,59 +152,78 @@
 
     @else
         <!-- LANGKAH 2: TAMPILKAN DATA TAMU UNTUK KEGIATAN TERPILIH -->
+        @php($hasGuestFilters = request()->anyFilled(['search', 'classification_id', 'status', 'attendance_day_h']))
         <div x-data="{
-                showFilter: {{ request()->hasAny(['search', 'classification_id', 'status']) ? 'true' : 'false' }},
+                showFilter: false,
                 mobileView: 'table',
+                showInvitationSummary: false,
                 detailModalOpen: false,
                 importModalOpen: false,
                 activeGuest: null,
+                attendanceForm: null,
+                attendanceLabel: '',
+                attendanceStatus: '',
+                attendanceGuest: '',
                 openDetail(guest) {
                     this.activeGuest = guest;
                     this.detailModalOpen = true;
+                },
+                confirmAttendance(form) {
+                    const data = new FormData(form);
+                    this.attendanceForm = form;
+                    this.attendanceLabel = data.get('type') === 'day_h' ? 'Kehadiran Hari H' : 'Konfirmasi Kehadiran';
+                    this.attendanceStatus = data.get('status') === 'hadir' ? 'Hadir' : 'Tidak hadir';
+                    this.attendanceGuest = form.dataset.guestName;
+                    this.$refs.attendanceDialog.showModal();
+                },
+                saveAttendance() {
+                    const form = this.attendanceForm;
+                    this.attendanceForm = null;
+                    form?.submit();
                 }
              }" class="space-y-2.5 sm:space-y-6">
 
         <!-- TAMPILAN MOBILE: NAMA KEGIATAN & MENU FILTER / GANTI / TAMBAH -->
-        <div class="block sm:hidden bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs">
-            <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block leading-none mb-1">Nama Kegiatan:</span>
-                    <h3 class="text-sm font-black text-slate-900 truncate leading-snug">{{ $currentEvent->title }}</h3>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                    <!-- Tombol Menu Filter (Di Sebelah Kiri Menu Ganti) -->
-                    <button @click="showFilter = !showFilter" type="button"
-                            :class="showFilter ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                            class="px-2 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1 transition"
-                            title="Tampilkan / Sembunyikan Filter">
-                        <i class="bi bi-funnel-fill text-[10px]"></i>
-                        <span>Filter</span>
-                        @if(request()->hasAny(['search', 'classification_id', 'status']))
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                        @endif
+        <div class="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:hidden">
+            <div>
+                <span class="text-xs font-medium text-slate-500">Kegiatan</span>
+                <h3 class="break-words text-base font-semibold leading-snug text-slate-900">{{ $currentEvent->title }}</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Tombol Menu Filter (Di Sebelah Kiri Menu Ganti) -->
+                <button @click="showFilter = !showFilter" type="button"
+                        :class="showFilter ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                        :aria-expanded="showFilter" aria-controls="guest-filters"
+                        class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition"
+                        title="Tampilkan / Sembunyikan Filter">
+                    <i class="bi bi-funnel-fill text-[10px]" aria-hidden="true"></i>
+                    <span>Filter</span>
+                    @if($hasGuestFilters)
+                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true"></span>
+                        <span class="sr-only">aktif</span>
+                    @endif
+                </button>
+
+                <!-- Menu Ganti -->
+                <a href="{{ route('guests.index') }}" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200" title="Ganti Kegiatan">
+                    <i class="bi bi-arrow-left-right text-[10px]"></i>
+                    <span>Ganti</span>
+                </a>
+
+                <!-- Menu Import & + Tamu (Superadmin / Koordinator) -->
+                @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                    <button type="button" @click="importModalOpen = true"
+                            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                            title="Import Tamu dari Excel/CSV">
+                        <i class="bi bi-file-earmark-arrow-up-fill text-[10px]"></i>
+                        <span>Import</span>
                     </button>
 
-                    <!-- Menu Ganti -->
-                    <a href="{{ route('guests.index') }}" class="px-2 py-1 text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg flex items-center gap-1" title="Ganti Kegiatan">
-                        <i class="bi bi-arrow-left-right text-[10px]"></i>
-                        <span>Ganti</span>
+                    <a href="{{ route('guests.create', ['event_id' => $currentEvent->id]) }}" class="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white hover:bg-blue-700" aria-label="Tambah tamu">
+                        <i class="bi bi-plus-lg text-[10px]"></i>
+                        <span>Tamu</span>
                     </a>
-
-                    <!-- Menu Import & + Tamu (Superadmin / Koordinator) -->
-                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                        <button type="button" @click="importModalOpen = true"
-                                class="px-2 py-1 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg flex items-center gap-1 shadow-2xs"
-                                title="Import Tamu dari Excel/CSV">
-                            <i class="bi bi-file-earmark-arrow-up-fill text-[10px]"></i>
-                            <span>Import</span>
-                        </button>
-
-                        <a href="{{ route('guests.create', ['event_id' => $currentEvent->id]) }}" class="px-2.5 py-1 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-1 shadow-2xs">
-                            <i class="bi bi-plus-lg text-[10px]"></i>
-                            <span>Tamu</span>
-                        </a>
-                    @endif
-                </div>
+                @endif
             </div>
         </div>
 
@@ -204,6 +240,16 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button @click="showFilter = !showFilter" type="button" :aria-expanded="showFilter" aria-controls="guest-filters"
+                        :class="showFilter ? 'bg-white text-slate-900' : 'bg-white/10 text-white hover:bg-white/20'"
+                        class="inline-flex min-h-8 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition">
+                    <i class="bi bi-funnel" aria-hidden="true"></i>
+                    <span>Filter</span>
+                    @if($hasGuestFilters)
+                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true"></span>
+                        <span class="sr-only">aktif</span>
+                    @endif
+                </button>
                 <a href="{{ route('guests.index') }}" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition">
                     <i class="bi bi-arrow-left-right"></i>
                     <span>Pilih Kegiatan Lain</span>
@@ -225,85 +271,118 @@
             </div>
         </div>
 
-        <!-- Filter & Search Bar (Sembunyi di Mobile kecuali Tombol Filter Diklik, Selalu Tampil di Desktop) -->
-        <div :class="showFilter ? 'block' : 'hidden sm:block'"
-             class="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xs">
-            <form method="GET" action="{{ route('guests.index') }}" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                <input type="hidden" name="event_id" value="{{ $currentEvent->id }}">
+        <form id="guest-filters" method="GET" action="{{ route('guests.index') }}" role="search" aria-label="Pencarian tamu"
+              x-show="showFilter" x-cloak
+              class="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:rounded-2xl sm:p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+            <input type="hidden" name="event_id" value="{{ $currentEvent->id }}">
 
-                <!-- Input Pencarian (Full di Mobile) -->
-                <div class="col-span-2 lg:col-span-1 relative">
-                    <div class="absolute inset-y-0 left-0 pl-2.5 sm:pl-3 flex items-center pointer-events-none text-slate-400">
-                        <i class="bi bi-search text-xs"></i>
+            <div class="grid min-w-0 gap-1.5">
+                <label for="guest-search" class="text-xs font-semibold text-slate-700">Cari tamu</label>
+                <div class="flex min-w-0 items-center gap-2">
+                    <div class="relative min-w-0 flex-1">
+                        <i class="bi bi-search pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-500" aria-hidden="true"></i>
+                        <input id="guest-search" type="search" name="search" value="{{ request('search') }}"
+                               class="min-h-11 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600"
+                               placeholder="Cari nama atau jabatan">
                     </div>
-                    <input type="text" name="search" value="{{ request('search') }}"
-                           class="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition"
-                           placeholder="Cari nama, jabatan, keterangan...">
+                    <button type="submit" class="min-h-11 shrink-0 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">Cari</button>
+                    @if(request()->filled('search'))
+                        <a href="{{ route('guests.index', ['event_id' => $currentEvent->id] + request()->only(['classification_id', 'status', 'attendance_day_h'])) }}"
+                           class="inline-flex h-11 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"
+                           aria-label="Hapus pencarian" title="Hapus pencarian">
+                            <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
+                        </a>
+                    @endif
                 </div>
+            </div>
 
-                <!-- Filter 1: Klasifikasi (1 Baris berdua dengan Status di Mobile) -->
-                <div class="col-span-1">
-                    <select name="classification_id" onchange="this.form.submit()"
-                            class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-xl text-[11px] sm:text-xs font-semibold focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition">
-                        <option value="">Semua Klasifikasi</option>
+            <div class="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <label class="col-span-2 grid min-w-0 content-end gap-1.5 text-xs font-semibold text-slate-700 sm:col-span-1">
+                    <span>Klasifikasi</span>
+                    <select name="classification_id" onchange="this.form.submit()" class="min-h-11 w-full min-w-0 items-center border px-2.5 text-xs font-medium">
+                        <option value="">Semua</option>
                         @foreach($classifications as $c)
                             <option value="{{ $c->id }}" {{ request('classification_id') == $c->id ? 'selected' : '' }}>
                                 {{ $c->name }}
                             </option>
                         @endforeach
                     </select>
-                </div>
-
-                <!-- Filter 2: Status (1 Baris berdua dengan Klasifikasi di Mobile) -->
-                <div class="col-span-1">
-                    <select name="status" onchange="this.form.submit()"
-                            class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-xl text-[11px] sm:text-xs font-semibold focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition">
-                        <option value="">Semua Status</option>
+                </label>
+                <label class="grid min-w-0 content-end gap-1.5 text-xs font-semibold text-slate-700">
+                    <span>Konfirmasi Kehadiran</span>
+                    <select name="status" onchange="this.form.submit()" class="min-h-11 w-full min-w-0 items-center border px-2.5 text-xs font-medium">
+                        <option value="">Semua</option>
                         <option value="hadir" {{ request('status') == 'hadir' ? 'selected' : '' }}>Hadir</option>
                         <option value="tidak_hadir" {{ request('status') == 'tidak_hadir' ? 'selected' : '' }}>Tidak Hadir</option>
                     </select>
-                </div>
+                </label>
+                <label class="grid min-w-0 content-end gap-1.5 text-xs font-semibold text-slate-700">
+                    <span>Kehadiran Hari H</span>
+                    <select name="attendance_day_h" onchange="this.form.submit()" class="min-h-11 w-full min-w-0 items-center border px-2.5 text-xs font-medium">
+                        <option value="">Semua</option>
+                        <option value="hadir" {{ request('attendance_day_h') === 'hadir' ? 'selected' : '' }}>Hadir</option>
+                        <option value="tidak_hadir" {{ request('attendance_day_h') === 'tidak_hadir' ? 'selected' : '' }}>Tidak Hadir</option>
+                    </select>
+                </label>
+                @if(request()->anyFilled(['classification_id', 'status', 'attendance_day_h']))
+                    <a href="{{ route('guests.index', ['event_id' => $currentEvent->id, 'search' => request('search')]) }}"
+                       class="col-span-full justify-self-end rounded-md px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                        Reset filter
+                    </a>
+                @endif
+            </div>
+        </form>
 
-                <!-- Tombol Submit & Reset -->
-                <div class="col-span-2 lg:col-span-1 flex items-center gap-1.5 sm:gap-2">
-                    <button type="submit" class="flex-1 py-1.5 sm:py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition">
-                        Cari / Filter
+        <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <h3 class="text-sm font-semibold text-slate-900 sm:text-base">
+                    <button type="button" @click="showInvitationSummary = !showInvitationSummary"
+                            :aria-expanded="showInvitationSummary" aria-controls="invitation-summary"
+                            class="inline-flex min-h-10 items-center gap-2 rounded-lg px-1.5 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+                        <span>Daftar Tamu</span>
+                        <span class="rounded-md bg-slate-200/70 px-1.5 text-xs tabular-nums text-slate-700">{{ $guests->total() }}</span>
+                        <i class="bi bi-chevron-down text-xs text-slate-600 motion-safe:transition-transform"
+                           :class="{ 'rotate-180': showInvitationSummary }" aria-hidden="true"></i>
                     </button>
-                    @if(request()->hasAny(['search', 'classification_id', 'status']))
-                        <a href="{{ route('guests.index', ['event_id' => $currentEvent->id]) }}" class="px-2.5 py-1.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs shrink-0 flex items-center justify-center" title="Reset Filter">
-                            <i class="bi bi-x-circle text-sm"></i>
-                        </a>
-                    @endif
-                </div>
-            </form>
-        </div>
-
-        <!-- ======================================================== -->
-        <!-- 1. TAMPILAN MOBILE: SWITCHER PILIHAN (BIASA / TABEL)       -->
-        <!-- ======================================================== -->
-        <div class="block md:hidden space-y-2.5">
-            <!-- Switcher Button (Biasa vs Tabel) -->
-            <div class="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="bi bi-ui-checks-grid text-blue-600"></i>
-                    <span>Tampilan:</span>
-                </span>
-                <div class="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs font-bold">
+                </h3>
+                <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs font-semibold md:hidden" role="group" aria-label="Tampilan daftar tamu">
                     <button type="button" @click="mobileView = 'table'"
                             :class="mobileView === 'table' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
-                        <i class="bi bi-table text-[11px]"></i>
+                            :aria-pressed="mobileView === 'table'"
+                            class="min-h-8 rounded-md px-2.5 transition">
                         <span>Tabel</span>
                     </button>
                     <button type="button" @click="mobileView = 'cards'"
                             :class="mobileView === 'cards' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1 rounded-md transition flex items-center gap-1">
-                        <i class="bi bi-card-heading text-[11px]"></i>
-                        <span>Biasa</span>
+                            :aria-pressed="mobileView === 'cards'"
+                            class="min-h-8 rounded-md px-2.5 transition">
+                        <span>Kartu</span>
                     </button>
                 </div>
             </div>
 
+            <section id="invitation-summary" x-show="showInvitationSummary" x-cloak aria-labelledby="invitation-summary-title"
+                     class="mt-2 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+                <h4 id="invitation-summary-title" class="text-xs font-semibold text-slate-700">Undangan per klasifikasi</h4>
+                @if($invitationCounts->isNotEmpty())
+                    <dl class="mt-2 flex flex-nowrap gap-1 overflow-x-auto max-[360px]:gap-0.5 sm:gap-2">
+                        @foreach($invitationCounts as $invitation)
+                            <div class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-[11px] max-[360px]:px-1 sm:gap-2 sm:px-2.5 sm:py-1.5 sm:text-xs">
+                                <dt class="flex items-center gap-1 font-medium text-slate-700 max-[360px]:gap-0.5 sm:gap-1.5">
+                                    <span aria-hidden="true" class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: {{ $invitation->classification?->color_badge ?? '#64748b' }};"></span>
+                                    <span>{{ $invitation->classification?->name ?? 'Tanpa klasifikasi' }}</span>
+                                </dt>
+                                <dd class="font-semibold tabular-nums text-slate-900">{{ $invitation->invitation_count }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @else
+                    <p class="mt-2 text-xs text-slate-600">Belum ada undangan.</p>
+                @endif
+            </section>
+        </div>
+
+        <div class="block space-y-2.5 md:hidden">
             <!-- A. TAMPILAN KARTU BIASA -->
             <div x-show="mobileView === 'cards'" class="space-y-2.5">
                 @forelse($guests as $guest)
@@ -326,8 +405,10 @@
                                     @if($guest->institution && $guest->position)
                                         <span><i class="bi bi-building mr-0.5 text-slate-400"></i>{{ $guest->institution }}</span>
                                     @endif
-                                    @if($guest->seat_number)
-                                        <span class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-black"><i class="bi bi-geo-alt-fill mr-0.5"></i>{{ $guest->seat_number }}</span>
+                                    @if(filled($guest->seat_number))
+                                        <a href="{{ route('guests.seat', $guest) }}" class="rounded bg-indigo-50 px-1.5 py-0.5 font-black text-indigo-700 underline underline-offset-2">
+                                            <i class="bi bi-geo-alt-fill mr-0.5" aria-hidden="true"></i><span class="sr-only">Kursi </span>{{ $guest->seat_number }}
+                                        </a>
                                     @endif
                                 </div>
                             </div>
@@ -348,21 +429,21 @@
 
                                 {{-- Konfirmasi Kehadiran --}}
                                 <div class="text-[10px] font-bold">
-                                    <span class="text-slate-400 text-[9px] mr-1">Konf:</span>
+                                    <span class="block text-[9px] text-slate-600">Konfirmasi Kehadiran</span>
                                     @if($guest->attendance_status === 'hadir')
                                         <span class="font-black text-emerald-600 uppercase">HADIR</span>
                                     @else
-                                        <span class="font-black text-rose-600 uppercase">TIDAK</span>
+                                        <span class="font-black text-rose-600 uppercase">TIDAK HADIR</span>
                                     @endif
                                 </div>
 
                                 {{-- Kehadiran Hari H --}}
                                 <div class="text-[10px] font-bold">
-                                    <span class="text-slate-400 text-[9px] mr-1">Hari H:</span>
+                                    <span class="block text-[9px] text-slate-600">Kehadiran Hari H</span>
                                     @if(($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir')
                                         <span class="font-black text-emerald-600 uppercase">HADIR</span>
                                     @else
-                                        <span class="font-black text-rose-600 uppercase">TIDAK</span>
+                                        <span class="font-black text-rose-600 uppercase">TIDAK HADIR</span>
                                     @endif
                                 </div>
                             </div>
@@ -441,120 +522,114 @@
                 @endforelse
             </div>
 
-            <!-- B. TAMPILAN TABEL MOBILE (KOLOM: No, Jabatan, Klasifikasi, Konfirmasi, Hari H, Duduk, Detail) -->
-            <div x-show="mobileView === 'table'" x-cloak class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse border border-slate-200">
-                        <thead class="bg-slate-100 text-slate-800 uppercase font-black text-[9px] tracking-wider">
-                            <tr>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-7">No</th>
-                                <th class="border border-slate-200 px-2 py-1.5">Jabatan / Nama</th>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-14">Klasifikasi</th>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-16">Konfirmasi</th>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-16">Hari H</th>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-14">Duduk</th>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-8">
-                                    <i class="bi bi-info-circle text-[10px]"></i>
+            <!-- B. TAMPILAN TABEL MOBILE -->
+            <div x-show="mobileView === 'table'" x-cloak class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <table class="w-full table-fixed text-left">
+                    <thead class="bg-slate-800 text-[10px] font-semibold text-white">
+                        <tr>
+                            <th scope="col" class="py-3 pl-3 pr-2">Tamu</th>
+                            <th scope="col" class="w-[4.25rem] py-3 text-center leading-tight">Konfirmasi<br>Kehadiran</th>
+                            <th scope="col" class="w-16 py-3 text-center leading-tight">Kehadiran<br>Hari H</th>
+                            <th scope="col" class="w-10"><span class="sr-only">Detail</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-300">
+                        @forelse($guests as $guest)
+                            <tr class="even:bg-slate-50/60">
+                                <th scope="row" class="py-3 pl-3 pr-2 align-middle font-normal">
+                                    <span class="block break-words text-xs font-bold leading-snug text-slate-900">
+                                        {{ $guest->name }}
+                                    </span>
+                                    <span class="mt-0.5 block break-words text-[10px] leading-snug text-slate-600">
+                                        {{ $guest->position ?: ($guest->institution ?: '-') }}
+                                    </span>
+                                    @if($guest->classification || filled($guest->seat_number))
+                                        <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] leading-snug text-slate-600">
+                                            @if($guest->classification)
+                                                <span class="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+                                                    <span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};" aria-hidden="true"></span>
+                                                    <span class="min-w-0 break-words">{{ $guest->classification->name }}</span>
+                                                </span>
+                                            @endif
+                                            @if(filled($guest->seat_number))
+                                                <a href="{{ route('guests.seat', $guest) }}" class="inline-flex min-w-0 items-center gap-1 text-blue-700 underline underline-offset-2">
+                                                    <i class="bi bi-geo-alt shrink-0" aria-hidden="true"></i>
+                                                    <span class="min-w-0 break-words"><span class="sr-only">Kursi </span>{{ $guest->seat_number }}</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($guests as $guest)
-                                <tr class="hover:bg-slate-50 transition border-b border-slate-100">
-                                    <!-- 1. No -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center font-bold text-slate-700 text-[10px]">
-                                        {{ $guests->firstItem() + $loop->index }}
-                                    </td>
 
-                                    <!-- 2. Jabatan & Nama -->
-                                    <td class="border border-slate-200 px-2 py-1.5">
-                                        <span class="font-bold text-slate-800 text-[10px] uppercase leading-snug block line-clamp-1">
-                                            {{ $guest->position ?: ($guest->institution ?: '-') }}
-                                        </span>
-                                        <span class="text-[9px] text-slate-500 uppercase block line-clamp-1">
-                                            {{ $guest->name }}
-                                        </span>
-                                    </td>
-
-                                    <!-- 3. Klasifikasi -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        @if($guest->classification)
-                                            <span class="inline-block px-1 py-0.5 rounded text-[8px] font-black text-white shadow-2xs"
-                                                  style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
-                                                {{ $guest->classification->name }}
+                                <!-- 4. Konfirmasi Kehadiran (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
+                                <td class="text-center align-middle">
+                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
+                                          data-guest-name="{{ $guest->name }}" @submit.prevent="confirmAttendance($event.currentTarget)">
+                                        @csrf
+                                        <input type="hidden" name="type" value="konfirmasi">
+                                        <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
+                                        <button type="submit"
+                                                title="Klik untuk ubah Konfirmasi Kehadiran"
+                                                class="group inline-flex min-h-11 w-full items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600">
+                                            <span class="mx-0.5 inline-flex items-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-semibold leading-tight transition {{ $guest->attendance_status === 'hadir' ? 'bg-emerald-50 text-emerald-800 group-hover:bg-emerald-100' : 'bg-rose-50 text-rose-800 group-hover:bg-rose-100' }}">
+                                                <i class="bi shrink-0 {{ $guest->attendance_status === 'hadir' ? 'bi-check2' : 'bi-x' }}" aria-hidden="true"></i>
+                                                <span>{{ $guest->attendance_status === 'hadir' ? 'Hadir' : 'Tidak hadir' }}</span>
                                             </span>
-                                        @else
-                                            <span class="text-[9px] text-slate-400 font-semibold">-</span>
-                                        @endif
-                                    </td>
-
-                                    <!-- 4. Konfirmasi Kehadiran (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
-                                              onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
-                                            @csrf
-                                            <input type="hidden" name="type" value="konfirmasi">
-                                            <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
-                                            <button type="submit"
-                                                    title="Klik untuk ubah Konfirmasi Kehadiran"
-                                                    class="text-[9px] font-black uppercase tracking-tight px-1 py-0.5 rounded transition {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50' }}">
-                                                {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK' }}
-                                            </button>
-                                        </form>
-                                    </td>
-
-                                    <!-- 5. Kehadiran Hari H (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
-                                              onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
-                                            @csrf
-                                            <input type="hidden" name="type" value="day_h">
-                                            <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
-                                            <button type="submit"
-                                                    title="Klik untuk ubah Kehadiran Hari H"
-                                                    class="text-[9px] font-black uppercase tracking-tight px-1 py-0.5 rounded transition {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50' }}">
-                                                {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'HADIR' : 'TIDAK' }}
-                                            </button>
-                                        </form>
-                                    </td>
-
-                                    <!-- 6. Posisi Tempat Duduk -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center font-bold text-slate-700 text-[9px] whitespace-nowrap">
-                                        {{ $guest->seat_number ?: '-' }}
-                                    </td>
-
-                                    <!-- 7. Menu Detail (Ikon Mata) -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        <button type="button"
-                                                @click="openDetail({
-                                                    no: '{{ $guests->firstItem() + $loop->index }}',
-                                                    id: '{{ $guest->id }}',
-                                                    name: '{{ addslashes($guest->name) }}',
-                                                    position: '{{ addslashes($guest->position ?: ($guest->institution ?: '-')) }}',
-                                                    institution: '{{ addslashes($guest->institution ?? '-') }}',
-                                                    classification: '{{ addslashes($guest->classification?->name ?? '-') }}',
-                                                    seatNumber: '{{ addslashes($guest->seat_number ?? '-') }}',
-                                                    status: '{{ $guest->attendance_status }}',
-                                                    attendanceDayH: '{{ $guest->attendance_day_h ?? 'tidak_hadir' }}',
-                                                    notes: '{{ addslashes($guest->notes ?? '-') }}',
-                                                    markUrl: '{{ route('guests.mark', $guest) }}',
-                                                    editUrl: '{{ route('guests.edit', $guest) }}',
-                                                    deleteUrl: '{{ route('guests.destroy', $guest) }}'
-                                                })"
-                                                class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white inline-flex items-center justify-center transition shadow-2xs mx-auto"
-                                                title="Lihat Detail Tamu ({{ $guest->name }})">
-                                            <i class="bi bi-eye-fill text-[11px]"></i>
                                         </button>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="p-6 text-center text-slate-400 text-xs">Belum ada data tamu.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                                    </form>
+                                </td>
+
+                                <!-- 5. Kehadiran Hari H (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
+                                <td class="text-center align-middle">
+                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
+                                          data-guest-name="{{ $guest->name }}" @submit.prevent="confirmAttendance($event.currentTarget)">
+                                        @csrf
+                                        <input type="hidden" name="type" value="day_h">
+                                        <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
+                                        <button type="submit"
+                                                title="Klik untuk ubah Kehadiran Hari H"
+                                                class="group inline-flex min-h-11 w-full items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600">
+                                            <span class="mx-0.5 inline-flex items-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-semibold leading-tight transition {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'bg-emerald-50 text-emerald-800 group-hover:bg-emerald-100' : 'bg-rose-50 text-rose-800 group-hover:bg-rose-100' }}">
+                                                <i class="bi shrink-0 {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'bi-check2' : 'bi-x' }}" aria-hidden="true"></i>
+                                                <span>{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'Hadir' : 'Tidak hadir' }}</span>
+                                            </span>
+                                        </button>
+                                    </form>
+                                </td>
+
+                                <td class="text-center align-middle">
+                                    <button type="button"
+                                            @click="openDetail({
+                                                no: '{{ $guests->firstItem() + $loop->index }}',
+                                                id: '{{ $guest->id }}',
+                                                name: '{{ addslashes($guest->name) }}',
+                                                position: '{{ addslashes($guest->position ?: ($guest->institution ?: '-')) }}',
+                                                institution: '{{ addslashes($guest->institution ?? '-') }}',
+                                                classification: '{{ addslashes($guest->classification?->name ?? '-') }}',
+                                                seatNumber: @js($guest->seat_number),
+                                                seatUrl: @js(route('guests.seat', $guest)),
+                                                status: '{{ $guest->attendance_status }}',
+                                                attendanceDayH: '{{ $guest->attendance_day_h ?? 'tidak_hadir' }}',
+                                                notes: '{{ addslashes($guest->notes ?? '-') }}',
+                                                markUrl: '{{ route('guests.mark', $guest) }}',
+                                                editUrl: '{{ route('guests.edit', $guest) }}',
+                                                deleteUrl: '{{ route('guests.destroy', $guest) }}'
+                                            })"
+                                            class="group inline-flex h-11 w-full items-center justify-center rounded-lg text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
+                                            aria-label="Lihat detail tamu {{ $guest->name }}">
+                                        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 transition group-hover:bg-blue-100">
+                                            <i class="bi bi-chevron-right text-[10px]" aria-hidden="true"></i>
+                                        </span>
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="p-6 text-center text-[11px] text-slate-500">Belum ada data tamu.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
 
             <!-- Pagination Mobile -->
@@ -572,8 +647,8 @@
         <!-- ============================================== -->
         <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-5 sm:p-6">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm text-slate-800 border-collapse border border-slate-300">
-                    <thead class="bg-slate-100 text-slate-900 uppercase font-black tracking-wider text-[11px]">
+                <table class="w-full text-left text-[11px] leading-4 text-slate-800 border-collapse border border-slate-300">
+                    <thead class="bg-slate-100 text-slate-900 uppercase font-black tracking-wider text-[10px]">
                         <tr>
                             <th class="border border-slate-300 px-2 py-3 text-center w-10 font-black">NO</th>
                             <th class="border border-slate-300 px-3 py-3 font-black">NAMA</th>
@@ -587,7 +662,7 @@
                             <th class="border border-slate-300 px-2 py-3 text-center w-24 font-black">AKSI</th>
                         </tr>
                     </thead>
-                    <tbody class="text-xs">
+                    <tbody>
                         @forelse($guests as $guest)
                             <tr class="hover:bg-slate-50 transition">
                                 <!-- 1. NO -->
@@ -608,7 +683,7 @@
                                 <!-- 4. KLASIFIKASI -->
                                 <td class="border border-slate-300 px-2 py-2.5 text-center font-bold text-slate-800 uppercase whitespace-nowrap">
                                     @if($guest->classification)
-                                        <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-black text-white shadow-2xs"
+                                        <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-black text-white shadow-2xs"
                                               style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
                                             {{ $guest->classification->name }}
                                         </span>
@@ -625,13 +700,13 @@
                                 <!-- 6. KONFIRMASI KEHADIRAN (Akses Ubah untuk Superadmin, Koordinator, dan Anggota) -->
                                 <td class="border border-slate-300 px-2 py-2.5 text-center whitespace-nowrap">
                                     <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
-                                          onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
+                                          data-guest-name="{{ $guest->name }}" @submit.prevent="confirmAttendance($event.currentTarget)">
                                         @csrf
                                         <input type="hidden" name="type" value="konfirmasi">
                                         <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
                                         <button type="submit"
                                                 title="Klik untuk ubah Konfirmasi Kehadiran"
-                                                class="px-2 py-1 rounded text-[11px] font-bold uppercase transition hover:opacity-80 {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-rose-700 bg-rose-50 hover:bg-rose-100' }}">
+                                                class="px-2 py-1 rounded text-[10px] font-bold uppercase transition hover:opacity-80 {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-rose-700 bg-rose-50 hover:bg-rose-100' }}">
                                             {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
                                         </button>
                                     </form>
@@ -640,13 +715,13 @@
                                 <!-- 7. KEHADIRAN HARI H (Akses Ubah untuk Superadmin, Koordinator, dan Anggota) -->
                                 <td class="border border-slate-300 px-2 py-2.5 text-center whitespace-nowrap">
                                     <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
-                                          onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
+                                          data-guest-name="{{ $guest->name }}" @submit.prevent="confirmAttendance($event.currentTarget)">
                                         @csrf
                                         <input type="hidden" name="type" value="day_h">
                                         <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
                                         <button type="submit"
                                                 title="Klik untuk ubah Kehadiran Hari H"
-                                                class="px-2 py-1 rounded text-[11px] font-bold uppercase transition hover:opacity-80 {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-rose-700 bg-rose-50 hover:bg-rose-100' }}">
+                                                class="px-2 py-1 rounded text-[10px] font-bold uppercase transition hover:opacity-80 {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-rose-700 bg-rose-50 hover:bg-rose-100' }}">
                                             {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
                                         </button>
                                     </form>
@@ -654,7 +729,13 @@
 
                                 <!-- 8. POSISI TEMPAT DUDUK -->
                                 <td class="border border-slate-300 px-2 py-2.5 text-center font-bold text-slate-800 uppercase whitespace-nowrap">
-                                    {{ $guest->seat_number ?: '-' }}
+                                    @if(filled($guest->seat_number))
+                                        <a href="{{ route('guests.seat', $guest) }}" class="inline-flex items-center gap-1 text-blue-700 underline underline-offset-2">
+                                            <i class="bi bi-geo-alt" aria-hidden="true"></i><span class="sr-only">Kursi </span>{{ $guest->seat_number }}
+                                        </a>
+                                    @else
+                                        -
+                                    @endif
                                 </td>
 
                                 <!-- 9. KETERANGAN -->
@@ -689,9 +770,9 @@
                             <tr>
                                 <td colspan="10" class="border border-slate-300 px-6 py-12 text-center text-slate-400">
                                     <i class="bi bi-people text-4xl mb-2 block text-slate-300"></i>
-                                    <p class="text-sm font-semibold text-slate-600">Belum ada data tamu untuk kegiatan ini.</p>
+                                    <p class="text-xs font-semibold text-slate-600">Belum ada data tamu untuk kegiatan ini.</p>
                                     @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                                        <p class="text-xs text-slate-400 mt-1">Klik tombol "+ Tambah Tamu" di kanan atas untuk menambahkan data tamu.</p>
+                                        <p class="mt-1 text-slate-400">Klik tombol "+ Tambah Tamu" di kanan atas untuk menambahkan data tamu.</p>
                                     @endif
                                 </td>
                             </tr>
@@ -711,6 +792,7 @@
         <!-- 3. MODAL DETAIL TAMU (UNTUK TAMPILAN TABEL HP) -->
         <!-- ============================================== -->
         <div x-show="detailModalOpen"
+             @click.self="detailModalOpen = false"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
@@ -720,8 +802,7 @@
              class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
              x-cloak>
             
-            <div @click.away="detailModalOpen = false"
-                 class="bg-white rounded-2xl max-w-sm w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3.5">
+            <div class="bg-white rounded-2xl max-w-sm w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3.5">
                 
                 <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
                     <div class="flex items-center gap-2">
@@ -758,7 +839,9 @@
                         </div>
                         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
                             <span class="text-[10px] font-bold uppercase text-slate-400">Posisi Duduk</span>
-                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.seatNumber : '-'"></p>
+                            <a x-show="activeGuest?.seatNumber" :href="activeGuest?.seatUrl" x-text="activeGuest?.seatNumber"
+                               class="block truncate font-bold uppercase text-blue-700 underline underline-offset-2"></a>
+                            <span x-show="!activeGuest?.seatNumber">-</span>
                         </div>
                     </div>
 
@@ -772,7 +855,7 @@
                                       x-text="activeGuest && activeGuest.status === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></span>
                             </div>
                             <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline"
-                                  onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
+                                  :data-guest-name="activeGuest?.name" @submit.prevent="confirmAttendance($event.currentTarget)">
                                 @csrf
                                 <input type="hidden" name="type" value="konfirmasi">
                                 <input type="hidden" name="status" :value="activeGuest && activeGuest.status === 'hadir' ? 'tidak_hadir' : 'hadir'">
@@ -791,7 +874,7 @@
                                       x-text="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></span>
                             </div>
                             <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline"
-                                  onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
+                                  :data-guest-name="activeGuest?.name" @submit.prevent="confirmAttendance($event.currentTarget)">
                                 @csrf
                                 <input type="hidden" name="type" value="day_h">
                                 <input type="hidden" name="status" :value="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'tidak_hadir' : 'hadir'">
@@ -838,6 +921,27 @@
 
             </div>
         </div>
+
+        <dialog x-ref="attendanceDialog"
+                @close="attendanceForm = null"
+                aria-labelledby="attendance-dialog-title" aria-describedby="attendance-dialog-description"
+                class="fixed inset-0 !m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-xs overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+            <h2 id="attendance-dialog-title" class="text-base font-semibold">Ubah status kehadiran?</h2>
+            <p id="attendance-dialog-description" class="mt-2 break-words text-sm leading-5 text-slate-600">
+                <strong class="block font-semibold text-slate-800" x-text="attendanceGuest"></strong>
+                <span x-text="attendanceLabel"></span> menjadi <strong class="font-semibold text-slate-800" x-text="attendanceStatus"></strong>.
+            </p>
+            <div class="mt-4 flex flex-wrap justify-end gap-2">
+                <button type="button" autofocus @click="$refs.attendanceDialog.close()"
+                        class="min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                    Batal
+                </button>
+                <button type="button" @click="saveAttendance()" :disabled="!attendanceForm"
+                        class="min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60">
+                    Simpan
+                </button>
+            </div>
+        </dialog>
 
         <!-- ============================================== -->
         <!-- 4. MODAL IMPORT DATA TAMU DARI EXCEL / CSV     -->

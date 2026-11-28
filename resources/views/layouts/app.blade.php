@@ -30,6 +30,7 @@
 
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('select.css') }}">
 
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
@@ -98,19 +99,7 @@
 
             <!-- Navigation Links -->
             <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                <!-- Menu Utama & Dashboard (hanya untuk Superadmin) -->
-                @if(auth()->user()->isSuperAdmin())
-                <div class="px-3 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Menu Utama</div>
-
-                <a href="{{ route('dashboard') }}"
-                   @click="sidebarOpen = false"
-                   class="flex items-center px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <i class="bi bi-grid-1x2-fill mr-3 text-base {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-400' }}"></i>
-                    <span>Dashboard</span>
-                </a>
-                @endif
-
-                <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Data & Tamu</div>
+                <div class="px-3 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Data & Tamu</div>
 
                 <!-- Data Tamu -->
                 <a href="{{ route('guests.index') }}"
@@ -127,6 +116,14 @@
                     <i class="bi bi-printer mr-3 text-base {{ request()->routeIs('guests.report') ? 'text-white' : 'text-slate-400' }}"></i>
                     <span>Cetak Laporan</span>
                 </a>
+
+                @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
+                    <a href="{{ route('floor-plans.index') }}" @click="sidebarOpen = false"
+                       class="flex items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors {{ request()->routeIs('floor-plans.index') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="bi bi-map mr-3 text-base" aria-hidden="true"></i>
+                        <span>Denah Tempat Duduk</span>
+                    </a>
+                @endif
 
                 @if(auth()->user()->isSuperAdmin())
                     <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider uppercase text-slate-400">Pengaturan Super Admin</div>
@@ -172,7 +169,7 @@
                         <i class="bi bi-list text-2xl leading-none"></i>
                     </button>
                     <div class="min-w-0">
-                        <h2 class="text-sm sm:text-lg font-bold text-slate-800 tracking-tight truncate">{{ $headerTitle ?? 'Dashboard' }}</h2>
+                        <h2 class="text-sm sm:text-lg font-bold text-slate-800 tracking-tight truncate">{{ $headerTitle ?? 'Data Tamu & Kehadiran' }}</h2>
                     </div>
                 </div>
 

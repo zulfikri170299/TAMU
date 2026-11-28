@@ -14,12 +14,14 @@ class Guest extends Model
         'event_id',
         'guest_code',
         'name',
+        'position', // Jabatan (misal: BA BAG BEKUM)
         'email',
         'phone',
-        'institution',
+        'institution', // Instansi (misal: POLDA NTB)
         'seating_classification_id',
-        'seat_number',
-        'attendance_status', // 'hadir', 'tidak_hadir'
+        'seat_number', // Posisi Tempat Duduk (misal: TK4 (2))
+        'attendance_status', // Konfirmasi Kehadiran: 'hadir', 'tidak_hadir'
+        'attendance_day_h', // Kehadiran Hari H: 'hadir', 'tidak_hadir'
         'check_in_time',
         'check_in_by',
         'notes',

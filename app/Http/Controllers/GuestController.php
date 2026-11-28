@@ -43,6 +43,7 @@ class GuestController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('guest_code', 'like', "%{$search}%")
+                    ->orWhere('position', 'like', "%{$search}%")
                     ->orWhere('institution', 'like', "%{$search}%")
                     ->orWhere('notes', 'like', "%{$search}%")
                     ->orWhere('seat_number', 'like', "%{$search}%");
@@ -92,18 +93,27 @@ class GuestController extends Controller
         $validated = $request->validate([
             'event_id' => 'required|exists:events,id',
             'name' => 'required|string|max:255',
+            'position' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:25',
             'institution' => 'nullable|string|max:255',
             'seating_classification_id' => 'nullable|exists:seating_classifications,id',
             'seat_number' => 'nullable|string|max:50',
+            'attendance_status' => 'nullable|in:hadir,tidak_hadir',
+            'attendance_day_h' => 'nullable|in:hadir,tidak_hadir',
             'notes' => 'nullable|string',
         ]);
 
         $lastGuest = Guest::latest('id')->first();
         $nextNumber = $lastGuest ? ($lastGuest->id + 1) : 1;
         $validated['guest_code'] = $request->input('guest_code') ?: ('TMU-'.str_pad($nextNumber, 4, '0', STR_PAD_LEFT));
-        $validated['attendance_status'] = 'tidak_hadir';
+        $validated['attendance_status'] = $validated['attendance_status'] ?? 'tidak_hadir';
+        $validated['attendance_day_h'] = $validated['attendance_day_h'] ?? 'tidak_hadir';
+
+        if ($validated['attendance_status'] === 'hadir' || $validated['attendance_day_h'] === 'hadir') {
+            $validated['check_in_time'] = now();
+            $validated['check_in_by'] = auth()->id();
+        }
 
         Guest::create($validated);
 
@@ -133,19 +143,23 @@ class GuestController extends Controller
         $validated = $request->validate([
             'event_id' => 'required|exists:events,id',
             'name' => 'required|string|max:255',
+            'position' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:25',
             'institution' => 'nullable|string|max:255',
             'seating_classification_id' => 'nullable|exists:seating_classifications,id',
             'seat_number' => 'nullable|string|max:50',
             'attendance_status' => 'required|in:hadir,tidak_hadir',
+            'attendance_day_h' => 'nullable|in:hadir,tidak_hadir',
             'notes' => 'nullable|string',
         ]);
 
-        if ($validated['attendance_status'] === 'hadir' && $guest->attendance_status !== 'hadir') {
+        $validated['attendance_day_h'] = $validated['attendance_day_h'] ?? 'tidak_hadir';
+
+        if (($validated['attendance_status'] === 'hadir' || $validated['attendance_day_h'] === 'hadir') && ! $guest->check_in_time) {
             $validated['check_in_time'] = now();
             $validated['check_in_by'] = auth()->id();
-        } elseif ($validated['attendance_status'] !== 'hadir') {
+        } elseif ($validated['attendance_status'] !== 'hadir' && $validated['attendance_day_h'] !== 'hadir') {
             $validated['check_in_time'] = null;
             $validated['check_in_by'] = null;
         }
@@ -173,19 +187,31 @@ class GuestController extends Controller
     public function markStatus(Request $request, Guest $guest)
     {
         $request->validate([
-            'status' => 'required|in:hadir,tidak_hadir',
+            'status' => 'nullable|in:hadir,tidak_hadir',
+            'attendance_status' => 'nullable|in:hadir,tidak_hadir',
+            'attendance_day_h' => 'nullable|in:hadir,tidak_hadir',
+            'type' => 'nullable|in:konfirmasi,day_h,both',
         ]);
 
+        $type = $request->input('type');
         $status = $request->input('status');
 
-        if ($status === 'hadir') {
-            $guest->attendance_status = 'hadir';
-            $guest->check_in_time = now();
-            $guest->check_in_by = auth()->id();
-        } else {
-            $guest->attendance_status = 'tidak_hadir';
-            $guest->check_in_time = null;
-            $guest->check_in_by = auth()->id();
+        if ($type === 'day_h' || $request->has('attendance_day_h')) {
+            $dayHStatus = $request->input('attendance_day_h', $status);
+            $guest->attendance_day_h = $dayHStatus;
+            if ($dayHStatus === 'hadir') {
+                $guest->check_in_time = now();
+                $guest->check_in_by = auth()->id();
+            }
+        }
+
+        if ($type === 'konfirmasi' || $request->has('attendance_status') || ($type !== 'day_h' && ! $request->has('attendance_day_h') && $status !== null)) {
+            $confStatus = $request->input('attendance_status', $status);
+            $guest->attendance_status = $confStatus;
+            if ($confStatus === 'hadir' && ! $guest->check_in_time) {
+                $guest->check_in_time = now();
+                $guest->check_in_by = auth()->id();
+            }
         }
 
         $guest->save();
@@ -193,16 +219,16 @@ class GuestController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Status kehadiran tamu {$guest->name} berhasil diubah menjadi: ".ucfirst(str_replace('_', ' ', $guest->attendance_status)),
+                'message' => "Status kehadiran tamu {$guest->name} berhasil diperbarui.",
                 'guest' => [
                     'id' => $guest->id,
-                    'status' => $guest->attendance_status,
-                    'badge' => $guest->attendance_badge,
+                    'attendance_status' => $guest->attendance_status,
+                    'attendance_day_h' => $guest->attendance_day_h,
                 ],
             ]);
         }
 
-        return back()->with('success', "Status kehadiran tamu {$guest->name} diubah menjadi: ".ucfirst(str_replace('_', ' ', $guest->attendance_status)));
+        return back()->with('success', "Status kehadiran tamu {$guest->name} berhasil diperbarui.");
     }
 
     public function printReport(Request $request)
@@ -395,10 +421,13 @@ class GuestController extends Controller
 
         $header = null;
         $nameIdx = 0;
-        $institutionIdx = 1;
-        $classIdx = 2;
-        $statusIdx = 3;
-        $notesIdx = 4;
+        $positionIdx = null;
+        $classIdx = null;
+        $institutionIdx = null;
+        $statusIdx = null;
+        $dayHIdx = null;
+        $seatIdx = null;
+        $notesIdx = null;
         $importedCount = 0;
 
         foreach ($rows as $rowIndex => $data) {
@@ -408,12 +437,18 @@ class GuestController extends Controller
                 foreach ($header as $idx => $colName) {
                     if (str_contains($colName, 'NAMA')) {
                         $nameIdx = $idx;
-                    } elseif (str_contains($colName, 'JABATAN') || str_contains($colName, 'INSTANSI')) {
-                        $institutionIdx = $idx;
+                    } elseif (str_contains($colName, 'JABATAN')) {
+                        $positionIdx = $idx;
                     } elseif (str_contains($colName, 'KLASIFIKASI')) {
                         $classIdx = $idx;
-                    } elseif (str_contains($colName, 'STATUS') || str_contains($colName, 'KEHADIRAN')) {
+                    } elseif (str_contains($colName, 'INSTANSI') || str_contains($colName, 'LEMBAGA') || str_contains($colName, 'ORGANISASI')) {
+                        $institutionIdx = $idx;
+                    } elseif (str_contains($colName, 'KONFIRMASI') || (str_contains($colName, 'KEHADIRAN') && ! str_contains($colName, 'HARI') && ! str_contains($colName, 'H'))) {
                         $statusIdx = $idx;
+                    } elseif (str_contains($colName, 'HARI H') || str_contains($colName, 'HARI_H') || str_contains($colName, 'HARI-H')) {
+                        $dayHIdx = $idx;
+                    } elseif (str_contains($colName, 'DUDUK') || str_contains($colName, 'KURSI') || str_contains($colName, 'POSISI')) {
+                        $seatIdx = $idx;
                     } elseif (str_contains($colName, 'KETERANGAN') || str_contains($colName, 'CATATAN')) {
                         $notesIdx = $idx;
                     }
@@ -423,21 +458,32 @@ class GuestController extends Controller
             }
 
             $name = trim((string) ($data[$nameIdx] ?? ''));
-            if ($name === '' || strcasecmp($name, 'NAMA') === 0) {
+            if ($name === '' || strcasecmp($name, 'NAMA') === 0 || strcasecmp($name, 'NO') === 0) {
                 continue;
             }
 
-            $institution = isset($data[$institutionIdx]) ? trim((string) $data[$institutionIdx]) : null;
-            $className = isset($data[$classIdx]) ? trim((string) $data[$classIdx]) : '';
-            $rawStatus = isset($data[$statusIdx]) ? strtolower(trim((string) $data[$statusIdx])) : 'tidak_hadir';
-            $notes = isset($data[$notesIdx]) ? trim((string) $data[$notesIdx]) : null;
+            $position = $positionIdx !== null && isset($data[$positionIdx]) ? trim((string) $data[$positionIdx]) : null;
+            $className = $classIdx !== null && isset($data[$classIdx]) ? trim((string) $data[$classIdx]) : '';
+            $institution = $institutionIdx !== null && isset($data[$institutionIdx]) ? trim((string) $data[$institutionIdx]) : null;
 
+            // Jika file lama hanya memiliki 1 kolom jabatan/instansi
+            if ($position === null && $institution !== null) {
+                $position = $institution;
+            }
+
+            $rawStatus = $statusIdx !== null && isset($data[$statusIdx]) ? strtolower(trim((string) $data[$statusIdx])) : 'tidak_hadir';
             $attendanceStatus = in_array($rawStatus, ['hadir', '1', 'yes', 'y', 'h', 'true'], true) ? 'hadir' : 'tidak_hadir';
+
+            $rawDayH = $dayHIdx !== null && isset($data[$dayHIdx]) ? strtolower(trim((string) $data[$dayHIdx])) : 'tidak_hadir';
+            $attendanceDayH = in_array($rawDayH, ['hadir', '1', 'yes', 'y', 'h', 'true'], true) ? 'hadir' : 'tidak_hadir';
+
+            $seatNumber = $seatIdx !== null && isset($data[$seatIdx]) ? trim((string) $data[$seatIdx]) : null;
+            $notes = $notesIdx !== null && isset($data[$notesIdx]) ? trim((string) $data[$notesIdx]) : null;
 
             $matchedClass = null;
             if ($className !== '') {
                 $matchedClass = $classifications->first(function ($c) use ($className) {
-                    return strcasecmp($c->name, $className) === 0;
+                    return strcasecmp($c->name, $className) === 0 || (isset($c->code) && strcasecmp($c->code, $className) === 0);
                 });
             }
 
@@ -449,9 +495,12 @@ class GuestController extends Controller
                 'event_id' => $event->id,
                 'guest_code' => $guestCode,
                 'name' => $name,
+                'position' => $position ?: null,
                 'institution' => $institution ?: null,
                 'seating_classification_id' => $matchedClass?->id,
+                'seat_number' => $seatNumber ?: null,
                 'attendance_status' => $attendanceStatus,
+                'attendance_day_h' => $attendanceDayH,
                 'notes' => $notes ?: null,
             ]);
 

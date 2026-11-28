@@ -88,19 +88,22 @@ table.data td.b { font-weight: bold; }
 {{-- Ringkasan plain text --}}
 <div class="summary">
     <p>Total Tamu : <strong>{{ $guests->count() }}</strong></p>
-    <p>Hadir : <strong>{{ $guests->where('attendance_status', 'hadir')->count() }}</strong></p>
-    <p>Tidak Hadir : <strong>{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</strong></p>
+    <p>Konfirmasi Hadir : <strong>{{ $guests->where('attendance_status', 'hadir')->count() }}</strong> &bull; Tidak Hadir : <strong>{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</strong></p>
+    <p>Kehadiran Hari H : <strong>{{ $guests->where('attendance_day_h', 'hadir')->count() }}</strong> Hadir</p>
 </div>
 
 {{-- Tabel Data --}}
 <table class="data">
     <thead>
         <tr>
-            <th style="width:35px;">NO</th>
-            <th style="width:22%;">NAMA</th>
-            <th style="width:20%;">JABATAN</th>
-            <th style="width:11%;">KLASIFIKASI</th>
-            <th style="width:13%;">STATUS<br>KEHADIRAN</th>
+            <th style="width:30px;">NO</th>
+            <th>NAMA</th>
+            <th>JABATAN</th>
+            <th style="width:70px;">KLASIFIKASI</th>
+            <th>INSTANSI</th>
+            <th style="width:95px;">KONFIRMASI<br>KEHADIRAN</th>
+            <th style="width:85px;">KEHADIRAN<br>HARI H</th>
+            <th style="width:90px;">POSISI TEMPAT<br>DUDUK</th>
             <th>KETERANGAN</th>
         </tr>
     </thead>
@@ -109,14 +112,17 @@ table.data td.b { font-weight: bold; }
         <tr>
             <td class="c">{{ $index + 1 }}</td>
             <td class="u b">{{ $g->name }}</td>
-            <td class="u">{{ $g->institution ?? '-' }}</td>
+            <td class="u">{{ $g->position ?: ($g->institution ?: '-') }}</td>
             <td class="c u b">{{ $g->classification ? $g->classification->name : '-' }}</td>
+            <td class="u">{{ $g->institution ?? '-' }}</td>
             <td class="c b">{{ $g->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}</td>
+            <td class="c b">{{ ($g->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}</td>
+            <td class="c u b">{{ $g->seat_number ?: '-' }}</td>
             <td>{{ $g->notes ?: '-' }}</td>
         </tr>
         @empty
         <tr>
-            <td colspan="6" class="c" style="padding:10px;color:#6b7280;">Tidak ada data tamu.</td>
+            <td colspan="9" class="c" style="padding:10px;color:#6b7280;">Tidak ada data tamu.</td>
         </tr>
         @endforelse
     </tbody>

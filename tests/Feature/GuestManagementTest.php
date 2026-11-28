@@ -108,7 +108,7 @@ class GuestManagementTest extends TestCase
         $this->assertDatabaseHas('guests', ['guest_code' => 'TMU-TEST-99', 'event_id' => $event->id]);
     }
 
-    public function test_anggota_can_access_guests_but_cannot_mark_attendance()
+    public function test_anggota_can_access_guests_and_mark_attendance()
     {
         $anggota = User::where('role', 'anggota')->first();
         $koordinator = User::where('role', 'koordinator')->first();
@@ -126,20 +126,34 @@ class GuestManagementTest extends TestCase
             ->assertStatus(200)
             ->assertSee('LAPORAN DAFTAR PRESENSI TAMU');
 
-        // Anggota cannot change attendance status (forbidden)
+        // Anggota can change attendance status (sesuai izin baru)
         $this->actingAs($anggota)->post("/guests/{$guest->id}/status", [
             'status' => 'hadir',
-        ])->assertStatus(403);
-
-        // Koordinator can change attendance status
-        $this->actingAs($koordinator)->post("/guests/{$guest->id}/status", [
-            'status' => 'hadir',
-        ]);
+            'type' => 'konfirmasi',
+        ])->assertStatus(302);
 
         $guest->refresh();
         $this->assertEquals('hadir', $guest->attendance_status);
         $this->assertNotNull($guest->check_in_time);
-        $this->assertEquals($koordinator->id, $guest->check_in_by);
+        $this->assertEquals($anggota->id, $guest->check_in_by);
+
+        // Anggota can also mark day H attendance
+        $this->actingAs($anggota)->post("/guests/{$guest->id}/status", [
+            'status' => 'hadir',
+            'type' => 'day_h',
+        ])->assertStatus(302);
+
+        $guest->refresh();
+        $this->assertEquals('hadir', $guest->attendance_day_h);
+
+        // Koordinator can also change attendance status
+        $this->actingAs($koordinator)->post("/guests/{$guest->id}/status", [
+            'status' => 'tidak_hadir',
+            'type' => 'konfirmasi',
+        ]);
+
+        $guest->refresh();
+        $this->assertEquals('tidak_hadir', $guest->attendance_status);
     }
 
     public function test_guests_are_ordered_by_seating_classification_id()
@@ -196,12 +210,14 @@ class GuestManagementTest extends TestCase
         $response->assertStatus(200);
         $response->assertHeader('Content-Disposition', 'attachment; filename="Template_Import_Tamu.xls"');
         $this->assertStringContainsString('NAMA', $response->getContent());
-        $this->assertStringContainsString('Dewan Pembina Yayasan', $response->getContent());
+        $this->assertStringContainsString('ZULFIKRI', $response->getContent());
+        $this->assertStringContainsString('POLDA NTB', $response->getContent());
+        $this->assertStringContainsString('POSISI TEMPAT DUDUK', $response->getContent());
 
-        // 2. Import XLS (HTML table format)
+        // 2. Import XLS (HTML table format) dengan kolom lengkap
         $xlsContent = '<html><body><table>'
-            .'<tr><th>NAMA</th><th>JABATAN</th><th>KLASIFIKASI</th><th>STATUS_KEHADIRAN</th><th>KETERANGAN</th></tr>'
-            .'<tr><td>Tamu XLS Testing 1</td><td>Kadis Perhubungan</td><td>VIP</td><td>hadir</td><td>Catatan Testing XLS</td></tr>'
+            .'<tr><th>NO</th><th>NAMA</th><th>JABATAN</th><th>KLASIFIKASI</th><th>INSTANSI</th><th>KONFIRMASI KEHADIRAN</th><th>KEHADIRAN HARI H</th><th>POSISI TEMPAT DUDUK</th><th>KETERANGAN</th></tr>'
+            .'<tr><td>1</td><td>ZULFIKRI</td><td>BA BAG BEKUM</td><td>VIP</td><td>POLDA NTB</td><td>HADIR</td><td>HADIR</td><td>TK4 (2)</td><td>HADIR LANGSUNG</td></tr>'
             .'</table></body></html>';
 
         $fileXls = UploadedFile::fake()->createWithContent('Template_Import_Tamu.xls', $xlsContent);
@@ -216,15 +232,19 @@ class GuestManagementTest extends TestCase
 
         $this->assertDatabaseHas('guests', [
             'event_id' => $event->id,
-            'name' => 'Tamu XLS Testing 1',
-            'institution' => 'Kadis Perhubungan',
+            'name' => 'ZULFIKRI',
+            'position' => 'BA BAG BEKUM',
+            'institution' => 'POLDA NTB',
             'attendance_status' => 'hadir',
+            'attendance_day_h' => 'hadir',
+            'seat_number' => 'TK4 (2)',
+            'notes' => 'HADIR LANGSUNG',
         ]);
 
         // 3. Import CSV data fallback
-        $csvContent = "\xEF\xBB\xBFNAMA;JABATAN;KLASIFIKASI;STATUS_KEHADIRAN;KETERANGAN\n"
-            ."Tamu Import Testing 1;Kadis Perhubungan;VIP;hadir;Catatan Testing\n"
-            ."Tamu Import Testing 2;Pemkab;TK 1;tidak_hadir;Undangan VIP\n";
+        $csvContent = "\xEF\xBB\xBFNO;NAMA;JABATAN;KLASIFIKASI;INSTANSI;KONFIRMASI KEHADIRAN;KEHADIRAN HARI H;POSISI TEMPAT DUDUK;KETERANGAN\n"
+            ."1;Tamu Import Testing 1;Kadis Perhubungan;VIP;Dinas Perhubungan;hadir;hadir;VIP (1);Catatan Testing\n"
+            ."2;Tamu Import Testing 2;Staff Ahli;TK 1;Pemkab;tidak_hadir;tidak_hadir;TK1 (4);Undangan VIP\n";
 
         $fileCsv = UploadedFile::fake()->createWithContent('guests.csv', $csvContent);
 
@@ -239,14 +259,20 @@ class GuestManagementTest extends TestCase
         $this->assertDatabaseHas('guests', [
             'event_id' => $event->id,
             'name' => 'Tamu Import Testing 1',
-            'institution' => 'Kadis Perhubungan',
+            'position' => 'Kadis Perhubungan',
+            'institution' => 'Dinas Perhubungan',
             'attendance_status' => 'hadir',
+            'attendance_day_h' => 'hadir',
+            'seat_number' => 'VIP (1)',
         ]);
 
         $this->assertDatabaseHas('guests', [
             'event_id' => $event->id,
             'name' => 'Tamu Import Testing 2',
+            'position' => 'Staff Ahli',
+            'institution' => 'Pemkab',
             'attendance_status' => 'tidak_hadir',
+            'attendance_day_h' => 'tidak_hadir',
         ]);
     }
 }

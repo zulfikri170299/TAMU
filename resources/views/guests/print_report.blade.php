@@ -145,58 +145,76 @@
             </p>
         </div>
 
-        <!-- Ringkasan Angka (3 Kolom: Total Tamu, Hadir, Tidak Hadir) -->
-        <div class="mb-4 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+        <!-- Ringkasan Angka (4 Kolom: Total Tamu, Konfirmasi Hadir, Tidak Hadir, Hari H) -->
+        <div class="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div class="p-2 bg-slate-50 border border-slate-300 rounded-lg">
                 <p class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-500">Total Tamu</p>
                 <p class="text-base font-black text-slate-800">{{ $guests->count() }}</p>
             </div>
             <div class="p-2 bg-emerald-50 border border-emerald-300 rounded-lg">
-                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-emerald-700">Hadir</p>
+                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-emerald-700">Konf. Hadir</p>
                 <p class="text-base font-black text-emerald-700">{{ $guests->where('attendance_status', 'hadir')->count() }}</p>
             </div>
             <div class="p-2 bg-rose-50 border border-rose-300 rounded-lg">
                 <p class="text-[9px] sm:text-[10px] font-bold uppercase text-rose-700">Tidak Hadir</p>
                 <p class="text-base font-black text-rose-700">{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</p>
             </div>
+            <div class="p-2 bg-blue-50 border border-blue-300 rounded-lg">
+                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-blue-700">Hari H Hadir</p>
+                <p class="text-base font-black text-blue-700">{{ $guests->where('attendance_day_h', 'hadir')->count() }}</p>
+            </div>
         </div>
 
         <!-- Table Data (Rata Tengah pada Header) -->
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-800 border-collapse border border-slate-400">
-                <thead class="bg-slate-100 text-slate-900 uppercase font-black text-[11px]">
+                <thead class="bg-slate-100 text-slate-900 uppercase font-black text-[10px]">
                     <tr>
-                        <th class="p-2 border border-slate-400 text-center w-10 font-black">NO</th>
-                        <th class="p-2 border border-slate-400 text-center font-black">NAMA</th>
-                        <th class="p-2 border border-slate-400 text-center font-black">JABATAN</th>
-                        <th class="p-2 border border-slate-400 text-center w-24 font-black">KLASIFIKASI</th>
-                        <th class="p-2 border border-slate-400 text-center w-32 font-black">STATUS KEHADIRAN</th>
-                        <th class="p-2 border border-slate-400 text-center font-black">KETERANGAN</th>
+                        <th class="p-1.5 border border-slate-400 text-center w-8 font-black">NO</th>
+                        <th class="p-1.5 border border-slate-400 font-black">NAMA</th>
+                        <th class="p-1.5 border border-slate-400 font-black">JABATAN</th>
+                        <th class="p-1.5 border border-slate-400 text-center w-20 font-black">KLASIFIKASI</th>
+                        <th class="p-1.5 border border-slate-400 font-black">INSTANSI</th>
+                        <th class="p-1.5 border border-slate-400 text-center w-24 font-black">KONFIRMASI KEHADIRAN</th>
+                        <th class="p-1.5 border border-slate-400 text-center w-24 font-black">KEHADIRAN HARI H</th>
+                        <th class="p-1.5 border border-slate-400 text-center w-24 font-black">POSISI TEMPAT DUDUK</th>
+                        <th class="p-1.5 border border-slate-400 font-black">KETERANGAN</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="text-[11px]">
                     @forelse($guests as $index => $g)
                         <tr class="{{ $loop->even ? 'bg-slate-50/50' : 'bg-white' }}">
-                            <td class="p-2 border border-slate-400 text-center font-bold">{{ $index + 1 }}</td>
-                            <td class="p-2 border border-slate-400 font-bold uppercase text-slate-900">{{ $g->name }}</td>
-                            <td class="p-2 border border-slate-400 uppercase text-slate-800">{{ $g->institution ?? '-' }}</td>
-                            <td class="p-2 border border-slate-400 text-center font-bold uppercase text-slate-900">
+                            <td class="p-1.5 border border-slate-400 text-center font-bold">{{ $index + 1 }}</td>
+                            <td class="p-1.5 border border-slate-400 font-bold uppercase text-slate-900">{{ $g->name }}</td>
+                            <td class="p-1.5 border border-slate-400 uppercase text-slate-800">{{ $g->position ?: ($g->institution ?: '-') }}</td>
+                            <td class="p-1.5 border border-slate-400 text-center font-bold uppercase text-slate-900">
                                 {{ $g->classification ? $g->classification->name : '-' }}
                             </td>
-                            <td class="p-2 border border-slate-400 text-center font-bold uppercase">
+                            <td class="p-1.5 border border-slate-400 uppercase text-slate-800">{{ $g->institution ?? '-' }}</td>
+                            <td class="p-1.5 border border-slate-400 text-center font-bold uppercase">
                                 @if($g->attendance_status === 'hadir')
                                     <span class="text-emerald-700 font-black">HADIR</span>
                                 @else
                                     <span class="text-rose-700 font-black">TIDAK HADIR</span>
                                 @endif
                             </td>
-                            <td class="p-2 border border-slate-400 text-slate-700">
+                            <td class="p-1.5 border border-slate-400 text-center font-bold uppercase">
+                                @if(($g->attendance_day_h ?? 'tidak_hadir') === 'hadir')
+                                    <span class="text-emerald-700 font-black">HADIR</span>
+                                @else
+                                    <span class="text-rose-700 font-black">TIDAK HADIR</span>
+                                @endif
+                            </td>
+                            <td class="p-1.5 border border-slate-400 text-center font-bold uppercase text-slate-900">
+                                {{ $g->seat_number ?: '-' }}
+                            </td>
+                            <td class="p-1.5 border border-slate-400 text-slate-700">
                                 {{ $g->notes ?: '-' }}
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-6 text-center text-slate-400 border border-slate-400">Tidak ada data tamu yang sesuai kriteria.</td>
+                            <td colspan="9" class="p-6 text-center text-slate-400 border border-slate-400">Tidak ada data tamu yang sesuai kriteria.</td>
                         </tr>
                     @endforelse
                 </tbody>

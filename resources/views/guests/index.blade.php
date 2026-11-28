@@ -29,7 +29,8 @@
             <!-- Grid Kartu Pilihan Kegiatan (Sangat Menarik & Interaktif) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 @forelse($events as $ev)
-                    <div class="bg-white rounded-2xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-md p-3.5 sm:p-5 flex flex-col justify-between {{ $ev->is_active ? 'border-blue-400 ring-2 ring-blue-100/70 shadow-sm' : 'border-slate-200 shadow-2xs hover:border-blue-300' }}">
+                    <div onclick="window.location='{{ route('guests.index', ['event_id' => $ev->id]) }}'"
+                         class="bg-white rounded-2xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-md p-3.5 sm:p-5 flex flex-col justify-between cursor-pointer {{ $ev->is_active ? 'border-blue-400 ring-2 ring-blue-100/70 shadow-sm' : 'border-slate-200 shadow-2xs hover:border-blue-300' }}">
                         <div>
                             <!-- Baris Atas: Badge Status & Menu Aksi -->
                             <div class="flex items-center justify-between gap-2 mb-2.5">
@@ -47,7 +48,7 @@
                                 </div>
 
                                 @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                                    <div class="flex items-center gap-1">
+                                    <div class="flex items-center gap-1" onclick="event.stopPropagation()">
                                         <a href="{{ route('events.edit', $ev) }}" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition text-xs" title="Edit Kegiatan">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
@@ -315,17 +316,23 @@
                                 {{ $guests->firstItem() + $loop->index }}
                             </span>
 
-                            {{-- Nama & Jabatan --}}
+                            {{-- Nama & Jabatan & Instansi --}}
                             <div class="min-w-0 flex-1">
                                 <h4 class="font-black text-slate-900 text-sm leading-tight uppercase">{{ $guest->name }}</h4>
-                                @if($guest->institution)
-                                    <p class="text-[11px] text-slate-500 font-medium uppercase mt-0.5 truncate">
-                                        <i class="bi bi-briefcase-fill text-slate-300 mr-1 text-[9px]"></i>{{ $guest->institution }}
-                                    </p>
-                                @endif
+                                <p class="text-[11px] text-slate-600 font-bold uppercase mt-0.5 truncate">
+                                    <i class="bi bi-briefcase-fill text-slate-400 mr-1 text-[9px]"></i>{{ $guest->position ?: ($guest->institution ?: '-') }}
+                                </p>
+                                <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-slate-500 font-medium uppercase">
+                                    @if($guest->institution && $guest->position)
+                                        <span><i class="bi bi-building mr-0.5 text-slate-400"></i>{{ $guest->institution }}</span>
+                                    @endif
+                                    @if($guest->seat_number)
+                                        <span class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-black"><i class="bi bi-geo-alt-fill mr-0.5"></i>{{ $guest->seat_number }}</span>
+                                    @endif
+                                </div>
                             </div>
 
-                            {{-- Sisi Kanan: Klasifikasi & Status Kehadiran (Tulisan Biasa tanpa Blok) --}}
+                            {{-- Sisi Kanan: Klasifikasi, Konfirmasi & Hari H --}}
                             <div class="shrink-0 flex flex-col items-end gap-1 text-right">
                                 {{-- Badge Klasifikasi --}}
                                 @if($guest->classification)
@@ -339,18 +346,25 @@
                                     </span>
                                 @endif
 
-                                {{-- Status Kehadiran (Tulisan Biasa tanpa Blok) --}}
-                                @if($guest->attendance_status === 'hadir')
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-600 uppercase tracking-wide">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                        <span>HADIR</span>
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-black text-rose-600 uppercase tracking-wide">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                        <span>TIDAK HADIR</span>
-                                    </span>
-                                @endif
+                                {{-- Konfirmasi Kehadiran --}}
+                                <div class="text-[10px] font-bold">
+                                    <span class="text-slate-400 text-[9px] mr-1">Konf:</span>
+                                    @if($guest->attendance_status === 'hadir')
+                                        <span class="font-black text-emerald-600 uppercase">HADIR</span>
+                                    @else
+                                        <span class="font-black text-rose-600 uppercase">TIDAK</span>
+                                    @endif
+                                </div>
+
+                                {{-- Kehadiran Hari H --}}
+                                <div class="text-[10px] font-bold">
+                                    <span class="text-slate-400 text-[9px] mr-1">Hari H:</span>
+                                    @if(($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir')
+                                        <span class="font-black text-emerald-600 uppercase">HADIR</span>
+                                    @else
+                                        <span class="font-black text-rose-600 uppercase">TIDAK</span>
+                                    @endif
+                                </div>
                             </div>
                         </div>
 
@@ -429,16 +443,18 @@
                 @endforelse
             </div>
 
-            <!-- B. TAMPILAN TABEL MOBILE (KOLOM: No, Jabatan, Kehadiran, Klasifikasi, Detail) -->
+            <!-- B. TAMPILAN TABEL MOBILE (KOLOM: No, Jabatan, Klasifikasi, Konfirmasi, Hari H, Duduk, Detail) -->
             <div x-show="mobileView === 'table'" x-cloak class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse border border-slate-200">
                         <thead class="bg-slate-100 text-slate-800 uppercase font-black text-[9px] tracking-wider">
                             <tr>
                                 <th class="border border-slate-200 px-1 py-1.5 text-center w-7">No</th>
-                                <th class="border border-slate-200 px-2 py-1.5">Jabatan</th>
-                                <th class="border border-slate-200 px-1 py-1.5 text-center w-16">Kehadiran</th>
+                                <th class="border border-slate-200 px-2 py-1.5">Jabatan / Nama</th>
                                 <th class="border border-slate-200 px-1 py-1.5 text-center w-14">Klasifikasi</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-16">Konfirmasi</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-16">Hari H</th>
+                                <th class="border border-slate-200 px-1 py-1.5 text-center w-14">Duduk</th>
                                 <th class="border border-slate-200 px-1 py-1.5 text-center w-8">
                                     <i class="bi bi-info-circle text-[10px]"></i>
                                 </th>
@@ -452,21 +468,17 @@
                                         {{ $guests->firstItem() + $loop->index }}
                                     </td>
 
-                                    <!-- 2. Jabatan Saja (Nama tidak dimunculkan di kolom ini) -->
+                                    <!-- 2. Jabatan & Nama -->
                                     <td class="border border-slate-200 px-2 py-1.5">
-                                        <span class="font-bold text-slate-800 text-[10px] uppercase leading-snug block line-clamp-2" title="{{ $guest->name }}">
-                                            {{ $guest->institution ?: '-' }}
+                                        <span class="font-bold text-slate-800 text-[10px] uppercase leading-snug block line-clamp-1">
+                                            {{ $guest->position ?: ($guest->institution ?: '-') }}
+                                        </span>
+                                        <span class="text-[9px] text-slate-500 uppercase block line-clamp-1">
+                                            {{ $guest->name }}
                                         </span>
                                     </td>
 
-                                    <!-- 3. Kehadiran (Tulisan Biasa tanpa Blok) -->
-                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
-                                        <span class="text-[9px] font-black uppercase tracking-tight {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700' : 'text-rose-700' }}">
-                                            {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
-                                        </span>
-                                    </td>
-
-                                    <!-- 4. Klasifikasi -->
+                                    <!-- 3. Klasifikasi -->
                                     <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
                                         @if($guest->classification)
                                             <span class="inline-block px-1 py-0.5 rounded text-[8px] font-black text-white shadow-2xs"
@@ -478,16 +490,54 @@
                                         @endif
                                     </td>
 
-                                    <!-- 5. Menu Detail (Hanya Ikon Mata Saja) -->
+                                    <!-- 4. Konfirmasi Kehadiran (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
+                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                            @csrf
+                                            <input type="hidden" name="type" value="konfirmasi">
+                                            <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
+                                            <button type="submit"
+                                                    title="Klik untuk ubah Konfirmasi Kehadiran"
+                                                    class="text-[9px] font-black uppercase tracking-tight px-1 py-0.5 rounded transition {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50' }}">
+                                                {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK' }}
+                                            </button>
+                                        </form>
+                                    </td>
+
+                                    <!-- 5. Kehadiran Hari H (Bisa Diklik Ubah oleh Superadmin, Koordinator, dan Anggota) -->
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
+                                        <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                            @csrf
+                                            <input type="hidden" name="type" value="day_h">
+                                            <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
+                                            <button type="submit"
+                                                    title="Klik untuk ubah Kehadiran Hari H"
+                                                    class="text-[9px] font-black uppercase tracking-tight px-1 py-0.5 rounded transition {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50' }}">
+                                                {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'HADIR' : 'TIDAK' }}
+                                            </button>
+                                        </form>
+                                    </td>
+
+                                    <!-- 6. Posisi Tempat Duduk -->
+                                    <td class="border border-slate-200 px-1 py-1.5 text-center font-bold text-slate-700 text-[9px] whitespace-nowrap">
+                                        {{ $guest->seat_number ?: '-' }}
+                                    </td>
+
+                                    <!-- 7. Menu Detail (Ikon Mata) -->
                                     <td class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">
                                         <button type="button"
                                                 @click="openDetail({
                                                     no: '{{ $guests->firstItem() + $loop->index }}',
+                                                    id: '{{ $guest->id }}',
                                                     name: '{{ addslashes($guest->name) }}',
+                                                    position: '{{ addslashes($guest->position ?: ($guest->institution ?: '-')) }}',
                                                     institution: '{{ addslashes($guest->institution ?? '-') }}',
                                                     classification: '{{ addslashes($guest->classification?->name ?? '-') }}',
+                                                    seatNumber: '{{ addslashes($guest->seat_number ?? '-') }}',
                                                     status: '{{ $guest->attendance_status }}',
+                                                    attendanceDayH: '{{ $guest->attendance_day_h ?? 'tidak_hadir' }}',
                                                     notes: '{{ addslashes($guest->notes ?? '-') }}',
+                                                    markUrl: '{{ route('guests.mark', $guest) }}',
                                                     editUrl: '{{ route('guests.edit', $guest) }}',
                                                     deleteUrl: '{{ route('guests.destroy', $guest) }}'
                                                 })"
@@ -499,7 +549,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="p-6 text-center text-slate-400 text-xs">Belum ada data tamu.</td>
+                                    <td colspan="7" class="p-6 text-center text-slate-400 text-xs">Belum ada data tamu.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -515,62 +565,104 @@
 
         <!-- ============================================== -->
         <!-- 2. TAMPILAN DESKTOP: TABEL RESMI BERGARIS      -->
-        <!-- (Sesuai format dokumen resmi: NO, NAMA, dll.) -->
+        <!-- Sesuai Format: NO | NAMA | JABATAN |           -->
+        <!-- KLASIFIKASI | INSTANSI | KONFIRMASI KEHADIRAN |-->
+        <!-- KEHADIRAN HARI H | POSISI TEMPAT DUDUK |       -->
+        <!-- KETERANGAN | AKSI                              -->
         <!-- ============================================== -->
         <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-5 sm:p-6">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs sm:text-sm text-slate-800 border-collapse border border-slate-300">
-                    <thead class="bg-slate-100 text-slate-900 uppercase font-black tracking-wider">
+                    <thead class="bg-slate-100 text-slate-900 uppercase font-black tracking-wider text-[11px]">
                         <tr>
-                            <th class="border border-slate-300 px-3 py-3 text-center w-12 font-black">NO</th>
-                            <th class="border border-slate-300 px-4 py-3 font-black">NAMA</th>
-                            <th class="border border-slate-300 px-4 py-3 font-black">JABATAN</th>
-                            <th class="border border-slate-300 px-3 py-3 text-center w-28 font-black">KLASIFIKASI</th>
-                            <th class="border border-slate-300 px-3 py-3 text-center font-black">STATUS KEHADIRAN</th>
-                            <th class="border border-slate-300 px-4 py-3 font-black">KETERANGAN</th>
-                            @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                                <th class="border border-slate-300 px-3 py-3 text-center w-24 font-black">AKSI</th>
-                            @endif
+                            <th class="border border-slate-300 px-2 py-3 text-center w-10 font-black">NO</th>
+                            <th class="border border-slate-300 px-3 py-3 font-black">NAMA</th>
+                            <th class="border border-slate-300 px-3 py-3 font-black">JABATAN</th>
+                            <th class="border border-slate-300 px-2 py-3 text-center w-24 font-black">KLASIFIKASI</th>
+                            <th class="border border-slate-300 px-3 py-3 font-black">INSTANSI</th>
+                            <th class="border border-slate-300 px-2 py-3 text-center w-36 font-black">KONFIRMASI KEHADIRAN</th>
+                            <th class="border border-slate-300 px-2 py-3 text-center w-36 font-black">KEHADIRAN HARI H</th>
+                            <th class="border border-slate-300 px-2 py-3 text-center w-32 font-black">POSISI TEMPAT DUDUK</th>
+                            <th class="border border-slate-300 px-3 py-3 font-black">KETERANGAN</th>
+                            <th class="border border-slate-300 px-2 py-3 text-center w-24 font-black">AKSI</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="text-xs">
                         @forelse($guests as $guest)
                             <tr class="hover:bg-slate-50 transition">
-                                <!-- 0. NO -->
-                                <td class="border border-slate-300 px-3 py-2.5 text-center font-bold text-slate-800">
+                                <!-- 1. NO -->
+                                <td class="border border-slate-300 px-2 py-2.5 text-center font-bold text-slate-800">
                                     {{ $guests->firstItem() + $loop->index }}
                                 </td>
 
-                                <!-- 1. NAMA -->
-                                <td class="border border-slate-300 px-4 py-2.5 text-slate-900 uppercase font-semibold">
+                                <!-- 2. NAMA -->
+                                <td class="border border-slate-300 px-3 py-2.5 text-slate-900 uppercase font-bold">
                                     {{ $guest->name }}
                                 </td>
 
-                                <!-- 2. JABATAN -->
-                                <td class="border border-slate-300 px-4 py-2.5 text-slate-700 uppercase">
+                                <!-- 3. JABATAN -->
+                                <td class="border border-slate-300 px-3 py-2.5 text-slate-700 uppercase">
+                                    {{ $guest->position ?: ($guest->institution ?: '-') }}
+                                </td>
+
+                                <!-- 4. KLASIFIKASI -->
+                                <td class="border border-slate-300 px-2 py-2.5 text-center font-bold text-slate-800 uppercase whitespace-nowrap">
+                                    @if($guest->classification)
+                                        <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-black text-white shadow-2xs"
+                                              style="background-color: {{ $guest->classification->color_badge ?? '#2563eb' }};">
+                                            {{ $guest->classification->name }}
+                                        </span>
+                                    @else
+                                        <span class="text-slate-400 font-semibold">-</span>
+                                    @endif
+                                </td>
+
+                                <!-- 5. INSTANSI -->
+                                <td class="border border-slate-300 px-3 py-2.5 text-slate-700 uppercase">
                                     {{ $guest->institution ?: '-' }}
                                 </td>
 
-                                <!-- 3. KLASIFIKASI -->
-                                <td class="border border-slate-300 px-3 py-2.5 text-center font-bold text-slate-800 uppercase whitespace-nowrap">
-                                    {{ $guest->classification ? $guest->classification->name : '-' }}
+                                <!-- 6. KONFIRMASI KEHADIRAN (Akses Ubah untuk Superadmin, Koordinator, dan Anggota) -->
+                                <td class="border border-slate-300 px-2 py-2.5 text-center whitespace-nowrap">
+                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="type" value="konfirmasi">
+                                        <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
+                                        <button type="submit"
+                                                title="Klik untuk ubah Konfirmasi Kehadiran"
+                                                class="px-2 py-1 rounded text-[11px] font-bold uppercase transition hover:opacity-80 {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-rose-700 bg-rose-50 hover:bg-rose-100' }}">
+                                            {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
+                                        </button>
+                                    </form>
                                 </td>
 
-                                <!-- 4. STATUS KEHADIRAN (Tulisan biasa tanpa blok) -->
-                                <td class="border border-slate-300 px-3 py-2.5 text-center whitespace-nowrap">
-                                    <span class="text-xs font-bold uppercase tracking-wider {{ $guest->attendance_status === 'hadir' ? 'text-emerald-700' : 'text-rose-700' }}">
-                                        {{ $guest->attendance_status === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
-                                    </span>
+                                <!-- 7. KEHADIRAN HARI H (Akses Ubah untuk Superadmin, Koordinator, dan Anggota) -->
+                                <td class="border border-slate-300 px-2 py-2.5 text-center whitespace-nowrap">
+                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="type" value="day_h">
+                                        <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
+                                        <button type="submit"
+                                                title="Klik untuk ubah Kehadiran Hari H"
+                                                class="px-2 py-1 rounded text-[11px] font-bold uppercase transition hover:opacity-80 {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-rose-700 bg-rose-50 hover:bg-rose-100' }}">
+                                            {{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'HADIR' : 'TIDAK HADIR' }}
+                                        </button>
+                                    </form>
                                 </td>
 
-                                <!-- 5. KETERANGAN -->
-                                <td class="border border-slate-300 px-4 py-2.5 text-slate-700">
+                                <!-- 8. POSISI TEMPAT DUDUK -->
+                                <td class="border border-slate-300 px-2 py-2.5 text-center font-bold text-slate-800 uppercase whitespace-nowrap">
+                                    {{ $guest->seat_number ?: '-' }}
+                                </td>
+
+                                <!-- 9. KETERANGAN -->
+                                <td class="border border-slate-300 px-3 py-2.5 text-slate-700">
                                     {{ $guest->notes ?: '-' }}
                                 </td>
 
-                                <!-- 6. AKSI (Hanya Superadmin & Koordinator) -->
-                                @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
-                                    <td class="border border-slate-300 px-3 py-2 whitespace-nowrap text-center">
+                                <!-- 10. AKSI -->
+                                <td class="border border-slate-300 px-2 py-2 whitespace-nowrap text-center">
+                                    @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
                                         <div class="inline-flex items-center justify-center gap-1.5">
                                             <a href="{{ route('guests.edit', $guest) }}"
                                                class="w-7 h-7 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition text-sm"
@@ -588,12 +680,15 @@
                                                 </button>
                                             </form>
                                         </div>
-                                    </td>
-                                @endif
+                                    @else
+                                        <!-- Akun Anggota: Tombol Cepat Status -->
+                                        <span class="text-[10px] text-slate-400 italic">Presensi Aktif</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ auth()->user()->hasRole(['superadmin', 'koordinator']) ? 7 : 6 }}" class="border border-slate-300 px-6 py-12 text-center text-slate-400">
+                                <td colspan="10" class="border border-slate-300 px-6 py-12 text-center text-slate-400">
                                     <i class="bi bi-people text-4xl mb-2 block text-slate-300"></i>
                                     <p class="text-sm font-semibold text-slate-600">Belum ada data tamu untuk kegiatan ini.</p>
                                     @if(auth()->user()->hasRole(['superadmin', 'koordinator']))
@@ -649,7 +744,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
                             <span class="text-[10px] font-bold uppercase text-slate-400">Jabatan</span>
-                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.institution : ''"></p>
+                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.position : ''"></p>
                         </div>
                         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
                             <span class="text-[10px] font-bold uppercase text-slate-400">Klasifikasi</span>
@@ -657,11 +752,54 @@
                         </div>
                     </div>
 
-                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
-                        <span class="text-[10px] font-bold uppercase text-slate-400">Status Kehadiran</span>
-                        <p class="font-black uppercase"
-                           :class="activeGuest && activeGuest.status === 'hadir' ? 'text-emerald-700' : 'text-rose-700'"
-                           x-text="activeGuest && activeGuest.status === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Instansi</span>
+                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.institution : ''"></p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Posisi Duduk</span>
+                            <p class="font-bold text-slate-800 uppercase truncate" x-text="activeGuest ? activeGuest.seatNumber : '-'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Akses Ubah Status Kehadiran Cepat di Modal (Untuk Anggota, Koordinator, Superadmin) -->
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Konfirmasi Kehadiran</span>
+                                <span class="font-black text-xs uppercase"
+                                      :class="activeGuest && activeGuest.status === 'hadir' ? 'text-emerald-700' : 'text-rose-700'"
+                                      x-text="activeGuest && activeGuest.status === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></span>
+                            </div>
+                            <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline">
+                                @csrf
+                                <input type="hidden" name="type" value="konfirmasi">
+                                <input type="hidden" name="status" :value="activeGuest && activeGuest.status === 'hadir' ? 'tidak_hadir' : 'hadir'">
+                                <button type="submit"
+                                        class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white border border-slate-300 hover:bg-slate-100 transition shadow-2xs">
+                                    Ubah Status
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="border-t border-slate-200/60 pt-2 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Kehadiran Hari H</span>
+                                <span class="font-black text-xs uppercase"
+                                      :class="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'text-emerald-700' : 'text-rose-700'"
+                                      x-text="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></span>
+                            </div>
+                            <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline">
+                                @csrf
+                                <input type="hidden" name="type" value="day_h">
+                                <input type="hidden" name="status" :value="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'tidak_hadir' : 'hadir'">
+                                <button type="submit"
+                                        class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white border border-slate-300 hover:bg-slate-100 transition shadow-2xs">
+                                    Ubah Hari H
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
                     <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
@@ -715,7 +853,7 @@
                  x-cloak>
 
                 <div @click.away="importModalOpen = false"
-                     class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+                     class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
 
                     <!-- Header Modal -->
                     <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
@@ -742,7 +880,7 @@
                                     <span>Langkah 1: Download Template Excel (.xls)</span>
                                 </h5>
                                 <p class="text-[11px] text-emerald-800/90 mt-0.5">
-                                    Unduh template Excel resmi yang sudah dilengkapi petunjuk dan contoh pengisian:
+                                    Unduh template Excel resmi yang sudah disesuaikan dengan contoh format terbaru:
                                 </p>
                             </div>
                             <a href="{{ route('guests.template.excel') }}"
@@ -756,36 +894,37 @@
                         <div class="bg-white/90 p-2 sm:p-2.5 rounded-lg border border-emerald-200 text-[10px]">
                             <span class="font-black text-slate-700 uppercase tracking-wider block mb-1">Contoh Isian di Template:</span>
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse border border-slate-200">
-                                    <thead class="bg-emerald-100/70 font-bold text-slate-800 text-[9px] uppercase">
+                                <table class="w-full text-left border-collapse border border-slate-200 whitespace-nowrap">
+                                    <thead class="bg-emerald-100/70 font-bold text-slate-800 text-[8px] uppercase">
                                         <tr>
+                                            <th class="p-1 border border-slate-200">NO</th>
                                             <th class="p-1 border border-slate-200">NAMA *</th>
                                             <th class="p-1 border border-slate-200">JABATAN</th>
                                             <th class="p-1 border border-slate-200">KLASIFIKASI</th>
-                                            <th class="p-1 border border-slate-200">STATUS_KEHADIRAN</th>
+                                            <th class="p-1 border border-slate-200">INSTANSI</th>
+                                            <th class="p-1 border border-slate-200">KONFIRMASI KEHADIRAN</th>
+                                            <th class="p-1 border border-slate-200">KEHADIRAN HARI H</th>
+                                            <th class="p-1 border border-slate-200">POSISI TEMPAT DUDUK</th>
                                             <th class="p-1 border border-slate-200">KETERANGAN</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="text-slate-600 text-[9px]">
+                                    <tbody class="text-slate-600 text-[8px]">
                                         <tr class="border-b border-slate-100">
-                                            <td class="p-1 border border-slate-200 font-semibold text-slate-800">Brigjen Pol. Hendra W.</td>
-                                            <td class="p-1 border border-slate-200">Dewan Pembina Yayasan</td>
-                                            <td class="p-1 border border-slate-200 font-bold">VIP</td>
-                                            <td class="p-1 border border-slate-200 font-bold text-emerald-700">hadir</td>
-                                            <td class="p-1 border border-slate-200">Tamu VVIP</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="p-1 border border-slate-200 font-semibold text-slate-800">Dra. Hj. Siti Nurjanah</td>
-                                            <td class="p-1 border border-slate-200">Pemerintah Provinsi</td>
-                                            <td class="p-1 border border-slate-200 font-bold">TK 1</td>
-                                            <td class="p-1 border border-slate-200 font-bold text-rose-700">tidak_hadir</td>
-                                            <td class="p-1 border border-slate-200">Izin luar kota</td>
+                                            <td class="p-1 border border-slate-200 text-center font-bold">1</td>
+                                            <td class="p-1 border border-slate-200 font-bold text-slate-800">ZULFIKRI</td>
+                                            <td class="p-1 border border-slate-200">BA BAG BEKUM</td>
+                                            <td class="p-1 border border-slate-200 font-bold">TK 4</td>
+                                            <td class="p-1 border border-slate-200">POLDA NTB</td>
+                                            <td class="p-1 border border-slate-200 font-bold text-emerald-700">HADIR</td>
+                                            <td class="p-1 border border-slate-200 font-bold text-emerald-700">HADIR</td>
+                                            <td class="p-1 border border-slate-200 font-bold">TK4 (2)</td>
+                                            <td class="p-1 border border-slate-200">HADIR LANGSUNG</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
                             <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">
-                                <i class="bi bi-check-circle-fill text-emerald-600 mr-0.5"></i> Kolom <strong>NAMA</strong> wajib diisi. Kolom <strong>STATUS_KEHADIRAN</strong> diisi <code>hadir</code> atau <code>tidak_hadir</code>.
+                                <i class="bi bi-check-circle-fill text-emerald-600 mr-0.5"></i> Kolom <strong>NAMA</strong> wajib diisi. Status kehadiran diisi <code>HADIR</code> atau <code>TIDAK HADIR</code>.
                             </p>
                         </div>
                     </div>

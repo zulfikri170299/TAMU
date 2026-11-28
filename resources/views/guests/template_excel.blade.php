@@ -33,55 +33,72 @@
     <table>
         <thead>
             <tr>
+                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center; width: 40px;">NO</th>
                 <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">NAMA</th>
                 <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">JABATAN</th>
                 <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">KLASIFIKASI</th>
-                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">STATUS_KEHADIRAN</th>
+                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">INSTANSI</th>
+                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">KONFIRMASI KEHADIRAN</th>
+                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">KEHADIRAN HARI H</th>
+                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">POSISI TEMPAT DUDUK</th>
                 <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center;">KETERANGAN</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td class="font-bold">Brigjen Pol. (Purn) Hendra Wijaya</td>
-                <td>Dewan Pembina Yayasan</td>
-                <td class="center font-bold">VIP</td>
-                <td class="center">hadir</td>
-                <td>Konfirmasi hadir tepat waktu</td>
+                <td class="center font-bold">1</td>
+                <td class="font-bold">ZULFIKRI</td>
+                <td>BA BAG BEKUM</td>
+                <td class="center font-bold">TK 4</td>
+                <td>POLDA NTB</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center font-bold">TK4 (2)</td>
+                <td>HADIR LANGSUNG</td>
             </tr>
             <tr>
-                <td class="font-bold">Dra. Hj. Siti Nurjanah, M.Si.</td>
-                <td>Pemerintah Provinsi</td>
+                <td class="center font-bold">2</td>
+                <td class="font-bold">BRIGJEN POL. (PURN) HENDRA WIJAYA</td>
+                <td>DEWAN PEMBINA YAYASAN</td>
                 <td class="center font-bold">VIP</td>
-                <td class="center">tidak_hadir</td>
-                <td>Undangan Pejabat Pemprov</td>
+                <td>YAYASAN BHAKTI UTAMA</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center font-bold">VIP (1)</td>
+                <td>TAMU VVIP DIDAMPINGI AJUDAN</td>
             </tr>
             <tr>
-                <td class="font-bold">Prof. Dr. Ir. H. Bambang Sudaryo, M.Eng.</td>
-                <td>Kementerian Perencanaan & Pendidikan</td>
-                <td class="center font-bold">VIP</td>
-                <td class="center">hadir</td>
-                <td>Tamu VVIP didampingi 1 asisten</td>
-            </tr>
-            <tr>
-                <td class="font-bold">Ahmad Fauzi, S.T., M.Kom.</td>
-                <td>PT Teknologi Nusantara</td>
+                <td class="center font-bold">3</td>
+                <td class="font-bold">DRA. HJ. SITI NURJANAH, M.SI.</td>
+                <td>KEPALA BIRO PEMERINTAHAN</td>
                 <td class="center font-bold">TK 1</td>
-                <td class="center">tidak_hadir</td>
-                <td>Delegasi Sponsor Gold</td>
+                <td>PEMERINTAH PROVINSI</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center font-bold">TK1 (3)</td>
+                <td>UNDANGAN RESMI PEMPROV</td>
             </tr>
             <tr>
-                <td class="font-bold">Rina Marlina, S.E.</td>
-                <td>Bank Mitra Sejahtera</td>
-                <td class="center font-bold">TK 1</td>
-                <td class="center">tidak_hadir</td>
-                <td>Sudah konfirmasi dalam perjalanan</td>
-            </tr>
-            <tr>
-                <td class="font-bold">Drs. Budi Santoso</td>
-                <td>SMA Kebangsaan</td>
+                <td class="center font-bold">4</td>
+                <td class="font-bold">AHMAD FAUZI, S.T., M.KOM.</td>
+                <td>DIREKTUR UTAMA</td>
                 <td class="center font-bold">TK 2</td>
-                <td class="center">hadir</td>
-                <td>Perwakilan Kepala Sekolah</td>
+                <td>PT TEKNOLOGI NUSANTARA</td>
+                <td class="center">TIDAK HADIR</td>
+                <td class="center">TIDAK HADIR</td>
+                <td class="center font-bold">TK2 (5)</td>
+                <td>DELEGASI SPONSOR GOLD</td>
+            </tr>
+            <tr>
+                <td class="center font-bold">5</td>
+                <td class="font-bold">RINA MARLINA, S.E.</td>
+                <td>KEPALA CABANG</td>
+                <td class="center font-bold">TK 3</td>
+                <td>BANK MITRA SEJAHTERA</td>
+                <td class="center font-bold">HADIR</td>
+                <td class="center">TIDAK HADIR</td>
+                <td class="center font-bold">TK3 (2)</td>
+                <td>BERHALANGAN HADIR HARI H</td>
             </tr>
         </tbody>
     </table>

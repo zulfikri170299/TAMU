@@ -25,6 +25,9 @@ class GuestManagementTest extends TestCase
         $response = $this->get('/login');
         $response->assertStatus(200);
         $response->assertSee('Sistem Pendataan Tamu');
+        $response->assertSee('lambang-polda-ntb.png');
+        $response->assertSee('gedung-polda-ntb.jpg');
+        $response->assertSee('Kepolisian Daerah Nusa Tenggara Barat');
     }
 
     public function test_anggota_login_redirects_directly_to_event_selection()

@@ -81,12 +81,12 @@
             <!-- Logo Header -->
             <div class="h-16 flex items-center justify-between px-5 bg-slate-950/40 border-b border-slate-800 shrink-0">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 shrink-0">
-                        <i class="bi bi-person-badge-fill text-xl"></i>
+                    <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center p-1 shadow-lg shrink-0 overflow-hidden border border-slate-700/60">
+                        <img src="{{ asset('images/lambang-polda-ntb.png') }}" alt="Polda NTB" class="w-full h-full object-contain">
                     </div>
                     <div class="min-w-0">
-                        <h1 class="font-bold text-base tracking-tight leading-tight truncate">Presensi Tamu</h1>
-                        <p class="text-xs text-slate-400 font-medium">Klasifikasi</p>
+                        <h1 class="font-bold text-base tracking-tight leading-tight truncate">Polda NTB</h1>
+                        <p class="text-[11px] text-slate-400 font-medium">Presensi Tamu</p>
                     </div>
                 </div>
                 <button @click="sidebarOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" aria-label="Tutup Menu">

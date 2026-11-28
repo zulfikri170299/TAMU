@@ -622,7 +622,8 @@
 
                                 <!-- 6. KONFIRMASI KEHADIRAN (Akses Ubah untuk Superadmin, Koordinator, dan Anggota) -->
                                 <td class="border border-slate-300 px-2 py-2.5 text-center whitespace-nowrap">
-                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
                                         @csrf
                                         <input type="hidden" name="type" value="konfirmasi">
                                         <input type="hidden" name="status" value="{{ $guest->attendance_status === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
@@ -636,7 +637,8 @@
 
                                 <!-- 7. KEHADIRAN HARI H (Akses Ubah untuk Superadmin, Koordinator, dan Anggota) -->
                                 <td class="border border-slate-300 px-2 py-2.5 text-center whitespace-nowrap">
-                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline">
+                                    <form action="{{ route('guests.mark', $guest) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
                                         @csrf
                                         <input type="hidden" name="type" value="day_h">
                                         <input type="hidden" name="status" value="{{ ($guest->attendance_day_h ?? 'tidak_hadir') === 'hadir' ? 'tidak_hadir' : 'hadir' }}">
@@ -767,7 +769,8 @@
                                       :class="activeGuest && activeGuest.status === 'hadir' ? 'text-emerald-700' : 'text-rose-700'"
                                       x-text="activeGuest && activeGuest.status === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></span>
                             </div>
-                            <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline">
+                            <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline"
+                                  onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
                                 @csrf
                                 <input type="hidden" name="type" value="konfirmasi">
                                 <input type="hidden" name="status" :value="activeGuest && activeGuest.status === 'hadir' ? 'tidak_hadir' : 'hadir'">
@@ -785,7 +788,8 @@
                                       :class="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'text-emerald-700' : 'text-rose-700'"
                                       x-text="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'HADIR' : 'TIDAK HADIR'"></span>
                             </div>
-                            <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline">
+                            <form :action="activeGuest ? activeGuest.markUrl : '#'" method="POST" class="inline"
+                                  onsubmit="return confirm('Apakah yakin ingin merubah data tersebut?')">
                                 @csrf
                                 <input type="hidden" name="type" value="day_h">
                                 <input type="hidden" name="status" :value="activeGuest && activeGuest.attendanceDayH === 'hadir' ? 'tidak_hadir' : 'hadir'">

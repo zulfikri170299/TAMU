@@ -46,16 +46,17 @@
             width: 100%;
         }
         /*
-         * Sembunyikan sidebar di mobile SEBELUM Alpine.js siap,
-         * sehingga tidak muncul kilatan (flash) saat berpindah halaman.
-         * Di desktop (>= 1024px) aturan ini tidak berlaku, sidebar tetap terlihat.
-         * Setelah Alpine.js inisialisasi, ia mengambil alih kontrol lewat :class.
+         * Sembunyikan sidebar di mobile sebelum Alpine.js siap.
+         * Setelah Alpine mount, ia menambahkan inline style via :style binding
+         * yang lebih spesifik dari rule ini, sehingga override berjalan benar.
+         * Di desktop (>= 1024px) aturan ini tidak berlaku.
          */
         @media (max-width: 1023px) {
             #sidebar-nav {
                 transform: translateX(-100%);
             }
         }
+        /* Saat Alpine aktif dan sidebarOpen=true, inline style menimpa rule di atas */
     </style>
 </head>
 <body class="min-h-full bg-slate-50 text-slate-800 antialiased overflow-x-hidden" x-data="{ sidebarOpen: false }">
@@ -73,7 +74,6 @@
              @click="sidebarOpen = false" x-cloak></div>
 
         <!-- Sidebar Navigation (Drawer di Mobile, Sticky di Desktop) -->
-        <!-- id="sidebar-nav": CSS di atas menyembunyikannya di mobile sebelum Alpine siap -->
         <aside id="sidebar-nav"
                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
                class="fixed inset-y-0 left-0 z-50 w-72 sm:w-64 bg-slate-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 no-print shadow-2xl lg:shadow-none">

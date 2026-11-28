@@ -125,30 +125,46 @@
     <!-- Printable Paper Sheet (Desain Pas Kertas A4) -->
     <div class="printable-sheet max-w-4xl mx-auto bg-white p-5 sm:p-10 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
         
-        <!-- Header Laporan -->
-        <div class="border-b-2 border-slate-900 pb-3 mb-4 text-center">
-            <h1 class="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-900 leading-snug">
+        <!-- Header Laporan (Garis di bawah mengikuti panjang teks judul) -->
+        <div class="mb-5 text-center">
+            <h1 class="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-900 leading-snug inline-block border-b-2 border-slate-900 pb-2">
                 LAPORAN DAFTAR KEHADIRAN TAMU
             </h1>
         </div>
 
-        <!-- Ringkasan Angka (4 Kolom: Total Tamu, Konfirmasi Hadir, Tidak Hadir, Hari H) -->
-        <div class="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-            <div class="p-2 bg-slate-50 border border-slate-300 rounded-lg">
-                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-500">Total Tamu</p>
-                <p class="text-base font-black text-slate-800">{{ $guests->count() }}</p>
+        <!-- Ringkasan Rekapan (Total Tamu | Konfirmasi Kehadiran | Kehadiran Hari H — dalam 1 baris masing-masing) -->
+        <div class="mb-4 space-y-2">
+            {{-- Baris 1: Total Tamu --}}
+            <div class="flex items-center gap-3 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                <span class="font-bold text-slate-700 uppercase tracking-wide whitespace-nowrap w-36 shrink-0">Total Tamu</span>
+                <span class="font-black text-slate-900 text-base">{{ $guests->count() }}</span>
+                <span class="text-slate-400 text-[11px]">orang terdaftar</span>
             </div>
-            <div class="p-2 bg-emerald-50 border border-emerald-300 rounded-lg">
-                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-emerald-700">Konf. Hadir</p>
-                <p class="text-base font-black text-emerald-700">{{ $guests->where('attendance_status', 'hadir')->count() }}</p>
+
+            {{-- Baris 2: Konfirmasi Kehadiran (Hadir & Tidak Hadir dalam 1 form/baris) --}}
+            <div class="flex items-center gap-3 p-2 bg-blue-50 border border-blue-200 rounded-lg text-xs">
+                <span class="font-bold text-blue-800 uppercase tracking-wide whitespace-nowrap w-36 shrink-0">Konfirmasi Kehadiran</span>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-100 border border-emerald-300 rounded text-emerald-800 font-bold text-[11px]">
+                    <span>Hadir:</span>
+                    <span class="font-black text-sm">{{ $guests->where('attendance_status', 'hadir')->count() }}</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-rose-100 border border-rose-300 rounded text-rose-800 font-bold text-[11px]">
+                    <span>Tidak Hadir:</span>
+                    <span class="font-black text-sm">{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</span>
+                </span>
             </div>
-            <div class="p-2 bg-rose-50 border border-rose-300 rounded-lg">
-                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-rose-700">Tidak Hadir</p>
-                <p class="text-base font-black text-rose-700">{{ $guests->where('attendance_status', 'tidak_hadir')->count() }}</p>
-            </div>
-            <div class="p-2 bg-blue-50 border border-blue-300 rounded-lg">
-                <p class="text-[9px] sm:text-[10px] font-bold uppercase text-blue-700">Hari H Hadir</p>
-                <p class="text-base font-black text-blue-700">{{ $guests->where('attendance_day_h', 'hadir')->count() }}</p>
+
+            {{-- Baris 3: Kehadiran Hari H (Hadir & Tidak Hadir dalam 1 form/baris) --}}
+            <div class="flex items-center gap-3 p-2 bg-indigo-50 border border-indigo-200 rounded-lg text-xs">
+                <span class="font-bold text-indigo-800 uppercase tracking-wide whitespace-nowrap w-36 shrink-0">Kehadiran Hari H</span>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-100 border border-emerald-300 rounded text-emerald-800 font-bold text-[11px]">
+                    <span>Hadir:</span>
+                    <span class="font-black text-sm">{{ $guests->where('attendance_day_h', 'hadir')->count() }}</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-rose-100 border border-rose-300 rounded text-rose-800 font-bold text-[11px]">
+                    <span>Tidak Hadir:</span>
+                    <span class="font-black text-sm">{{ $guests->where('attendance_day_h', 'tidak_hadir')->count() }}</span>
+                </span>
             </div>
         </div>
 

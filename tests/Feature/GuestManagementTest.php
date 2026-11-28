@@ -127,7 +127,7 @@ class GuestManagementTest extends TestCase
         $this->actingAs($anggota)
             ->get('/laporan-kehadiran')
             ->assertStatus(200)
-            ->assertSee('LAPORAN DAFTAR PRESENSI TAMU');
+            ->assertSee('LAPORAN DAFTAR KEHADIRAN TAMU');
 
         // Anggota can change attendance status (sesuai izin baru)
         $this->actingAs($anggota)->post("/guests/{$guest->id}/status", [

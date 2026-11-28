@@ -127,22 +127,9 @@
         
         <!-- Header Laporan -->
         <div class="border-b-2 border-slate-900 pb-3 mb-4 text-center">
-            <h1 class="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-900 leading-snug">LAPORAN DAFTAR PRESENSI TAMU</h1>
-            <h2 class="text-sm sm:text-base font-black text-blue-900 mt-0.5 uppercase tracking-wide">
-                {{ $selectedEvent ? $selectedEvent->title : 'SELURUH KEGIATAN ACARA' }}
-            </h2>
-            @if($selectedEvent && ($selectedEvent->location || $selectedEvent->event_date))
-                <p class="text-[11px] sm:text-xs text-slate-600 font-semibold mt-0.5">
-                    @if($selectedEvent->location) Tempat: {{ $selectedEvent->location }} @endif
-                    @if($selectedEvent->location && $selectedEvent->event_date) &bull; @endif
-                    @if($selectedEvent->event_date) Tanggal: {{ $selectedEvent->event_date->isoFormat('D MMMM Y') }} @endif
-                </p>
-            @endif
-            <p class="text-[11px] text-slate-500 mt-1">
-                Klasifikasi: <strong>{{ $selectedClassification ? $selectedClassification->name : 'Semua Klasifikasi' }}</strong> &bull;
-                Filter Status: <strong>{{ $status ? strtoupper(str_replace('_', ' ', $status)) : 'Semua Status' }}</strong> &bull;
-                Tanggal Cetak: {{ \Carbon\Carbon::now()->isoFormat('D MMMM Y, H:i') }} WIB
-            </p>
+            <h1 class="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-900 leading-snug">
+                LAPORAN DAFTAR KEHADIRAN TAMU
+            </h1>
         </div>
 
         <!-- Ringkasan Angka (4 Kolom: Total Tamu, Konfirmasi Hadir, Tidak Hadir, Hari H) -->

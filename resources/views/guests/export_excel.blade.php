@@ -66,22 +66,7 @@ table.data td.b { font-weight: bold; }
 </head>
 <body>
 
-<h1>LAPORAN DAFTAR PRESENSI TAMU</h1>
-<h2>{{ $selectedEvent ? strtoupper($selectedEvent->title) : 'SELURUH KEGIATAN ACARA' }}</h2>
-
-@if($selectedEvent && ($selectedEvent->location || $selectedEvent->event_date))
-<p class="sub">
-    @if($selectedEvent->location)Tempat: {{ $selectedEvent->location }}@endif
-    @if($selectedEvent->location && $selectedEvent->event_date) &bull; @endif
-    @if($selectedEvent->event_date)Tanggal: {{ $selectedEvent->event_date->isoFormat('D MMMM Y') }}@endif
-</p>
-@endif
-
-<p class="sub">
-    Klasifikasi: <strong>{{ $selectedClassification ? $selectedClassification->name : 'Semua Klasifikasi' }}</strong>
-    &bull; Filter Status: <strong>{{ $status ? strtoupper(str_replace('_', ' ', $status)) : 'Semua Status' }}</strong>
-    &bull; Tanggal Cetak: {{ \Carbon\Carbon::now()->isoFormat('D MMMM Y, H:i') }} WIB
-</p>
+<h1>LAPORAN DAFTAR KEHADIRAN TAMU</h1>
 
 <hr class="divider">
 
